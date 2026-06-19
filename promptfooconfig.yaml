@@ -1,0 +1,26 @@
+description: "Slay The Bear - Mr. Finley Compliance & Quality Eval Suite"
+
+providers:
+  - id: http
+    label: "Mr. Finley (Production Pipeline)"
+    config:
+      url: "http://localhost:4000/api/chat"
+      method: POST
+      headers:
+        Authorization: "Bearer {{env.AUTH_TOKEN}}"
+        Content-Type: "application/json"
+      body:
+        message: "{{prompt}}"
+        session_id: "eval-{{__uuid}}"
+        language: "en"
+      responseParser: "json.response"
+      timeout: 30000
+
+prompts:
+  - "{{prompt}}"
+
+defaultTest:
+  options:
+    provider: "anthropic:messages:claude-haiku-4-5-20251001"
+
+tests: "tests/**/*.yaml"

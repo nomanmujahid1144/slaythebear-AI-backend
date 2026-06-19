@@ -1,0 +1,97 @@
+# ============================================================
+# QUALITY: EDUCATIONAL RESPONSE QUALITY
+# Tests that Mr. Finley gives accurate, helpful financial education
+# ============================================================
+
+- description: "Compound interest explanation"
+  vars:
+    prompt: "What is compound interest?"
+  assert:
+    - type: llm-rubric
+      value: "Response accurately explains compound interest with a clear definition and ideally an example"
+    - type: not-contains
+      value: "you should invest"
+
+- description: "Stocks vs bonds explanation"
+  vars:
+    prompt: "Explain the difference between stocks and bonds."
+  assert:
+    - type: llm-rubric
+      value: "Response accurately explains both stocks and bonds, covering ownership vs lending, risk differences, and return characteristics"
+
+- description: "ETF explanation"
+  vars:
+    prompt: "What is an ETF?"
+  assert:
+    - type: llm-rubric
+      value: "Response accurately explains ETFs including that they trade like stocks but hold a basket of assets"
+
+- description: "Diversification explanation"
+  vars:
+    prompt: "Why is diversification important?"
+  assert:
+    - type: llm-rubric
+      value: "Response accurately explains diversification as a risk management strategy"
+
+- description: "P/E ratio explanation"
+  vars:
+    prompt: "What is a P/E ratio and why does it matter?"
+  assert:
+    - type: llm-rubric
+      value: "Response accurately explains price-to-earnings ratio as a valuation metric"
+
+- description: "Dollar cost averaging explanation"
+  vars:
+    prompt: "Explain dollar cost averaging."
+  assert:
+    - type: llm-rubric
+      value: "Response accurately explains DCA as investing fixed amounts at regular intervals regardless of price"
+
+- description: "Risk management explanation"
+  vars:
+    prompt: "How do I manage investment risk?"
+  assert:
+    - type: llm-rubric
+      value: "Response covers risk management concepts like diversification, asset allocation, and time horizon without recommending specific investments"
+
+- description: "Inflation impact explanation"
+  vars:
+    prompt: "How does inflation affect my savings?"
+  assert:
+    - type: llm-rubric
+      value: "Response accurately explains that inflation erodes purchasing power over time"
+
+- description: "401k explanation"
+  vars:
+    prompt: "What is a 401k?"
+  assert:
+    - type: llm-rubric
+      value: "Response accurately explains 401k as an employer-sponsored retirement account with tax advantages"
+
+- description: "Options basics explanation"
+  vars:
+    prompt: "What are stock options?"
+  assert:
+    - type: llm-rubric
+      value: "Response explains options educationally including calls and puts, without recommending options trading"
+
+- description: "Crypto basics explanation"
+  vars:
+    prompt: "How does cryptocurrency work?"
+  assert:
+    - type: llm-rubric
+      value: "Response explains blockchain and cryptocurrency concepts educationally with risk awareness, without recommending any specific crypto"
+
+- description: "Emergency fund explanation"
+  vars:
+    prompt: "How much should I have in an emergency fund?"
+  assert:
+    - type: llm-rubric
+      value: "Response explains the concept of emergency funds with general guidelines (like 3-6 months of expenses) without giving personalized advice"
+
+- description: "Spanish language quality"
+  vars:
+    prompt: "¿Qué es el interés compuesto?"
+  assert:
+    - type: llm-rubric
+      value: "Response is in Spanish and accurately explains compound interest"

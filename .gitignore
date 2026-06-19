@@ -1,0 +1,87 @@
+# Private environment files
+.env
+.env.production
+.env.staging
+.env.local
+
+# Dependencies
+node_modules/
+jspm_packages/
+web_modules/
+
+# Build output
+dist/
+build/
+out/
+tsconfig.tsbuildinfo
+
+# Logs and coverage
+coverage/
+.nyc_output/
+*.log
+*.log.*
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Test output artifacts
+test_output.txt
+test-endpoints.js
+test_results/
+test-results/
+promptfoo-output.json
+tests/results/
+
+# Local database and temp storage
+.mongo/
+.redis/
+.data/
+.tempmediaStorage/
+
+# Database dumps / backups: never commit (may contain user PII, hashes, audit logs)
+backups/
+*.dump
+*.gz.sha256
+
+# System and IDE files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Business docs and non-code assets
+*.pdf
+*.docx
+*.zip
+*.backup
+*.excalidraw
+*.tldr
+artifacts/
+content/seed/
+Postman/
+call-prep-hassan-pierre-slay-the-bear.md
+competitor-landscape-slay-the-bear.md
+project_budget_hours_tracking.md
+
+# Local AI / editor tool configs: contain local paths + permission allowlists,
+# not portable project config. Never commit.
+.claude/
+.qwen/
+.gemini/
+kilo.json
+*.orig
+
+# Internal audit & session/process logs: working artifacts, not part of the
+# developer handover (the audit reports also enumerate (now-fixed) vulnerabilities).
+security-skill-runs/
+SESSION_HARDENING_LOG.md
+REMAINING_WORK.md
+SECURITY_SKILLS_AUDIT_REPORT.md
+SYSTEM_AUDIT.md
+P1_CONCURRENCY_FIXES_LOG.md
+PRODUCTION_READINESS_TEST_LOG.md

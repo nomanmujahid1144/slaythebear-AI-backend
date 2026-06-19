@@ -1,0 +1,2650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Slay The Bear — Compliance E2E Portal</title>
+  <meta name="description" content="State-of-the-art educational playground for testing compliance guardrails, curriculum lessons, and paper trading simulations.">
+  
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --color-primary: #6366f1;
+      --color-accent: #a855f7;
+      --color-green: #10b981;
+      --color-yellow: #f59e0b;
+      --color-red: #ef4444;
+      --bg-main: #060814;
+      --bg-panel: #0d1226;
+      --bg-card: rgba(17, 24, 48, 0.65);
+      --border-panel: rgba(255, 255, 255, 0.08);
+      --border-glow: rgba(168, 85, 247, 0.15);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --font-sans: 'Inter', -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.1) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(168, 85, 247, 0.1) 0px, transparent 50%);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Auth Mask styling */
+    .auth-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 8, 20, 0.95);
+      backdrop-filter: blur(20px);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      transition: opacity 0.3s ease;
+    }
+
+    .auth-container {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-panel);
+      border-radius: 24px;
+      padding: 3rem 2.5rem;
+      max-width: 480px;
+      width: 100%;
+      box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5), 0 0 40px var(--border-glow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .auth-container::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--color-primary), var(--color-accent));
+    }
+
+    .auth-header {
+      margin-bottom: 2rem;
+      text-align: center;
+    }
+
+    .auth-logo {
+      font-size: 3rem;
+      display: inline-block;
+      margin-bottom: 0.75rem;
+      filter: drop-shadow(0 0 10px rgba(168, 85, 247, 0.4));
+      animation: float 4s ease-in-out infinite;
+    }
+
+    .auth-header h2 {
+      font-size: 1.75rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, white 50%, var(--text-muted) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.35rem;
+    }
+
+    .auth-header p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .auth-tabs {
+      display: flex;
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 12px;
+      padding: 0.35rem;
+      margin-bottom: 1.5rem;
+      border: 1px solid var(--border-panel);
+    }
+
+    .auth-tab-btn {
+      flex: 1;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.85rem;
+      padding: 0.6rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .auth-tab-btn.active {
+      background: rgba(255, 255, 255, 0.05);
+      color: white;
+    }
+
+    .auth-form {
+      display: none;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .auth-form.active {
+      display: flex;
+      animation: fadeIn 0.3s ease-out;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      text-align: left;
+    }
+
+    .input-group label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .app-input {
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--border-panel);
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+      color: white;
+      font-family: inherit;
+      font-size: 0.9rem;
+      outline: none;
+      transition: all 0.2s;
+    }
+
+    .app-input:focus {
+      border-color: var(--color-primary);
+      box-shadow: 0 0 10px rgba(99, 102, 241, 0.15);
+    }
+
+    .password-rules {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      background: rgba(0, 0, 0, 0.15);
+      border: 1px dashed var(--border-panel);
+      border-radius: 8px;
+      padding: 0.6rem 0.8rem;
+      margin-top: -0.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .rule-item {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .rule-item.valid {
+      color: var(--color-green);
+    }
+
+    .btn-submit {
+      background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+      color: white;
+      border: none;
+      padding: 0.85rem;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    .btn-submit:hover {
+      opacity: 0.9;
+    }
+
+    .btn-submit:active {
+      transform: scale(0.98);
+    }
+
+    .auth-error {
+      font-size: 0.8rem;
+      color: var(--color-red);
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.2);
+      border-radius: 8px;
+      padding: 0.75rem;
+      margin-top: 1rem;
+      display: none;
+      text-align: left;
+      line-height: 1.4;
+    }
+
+    .auth-success {
+      font-size: 0.8rem;
+      color: var(--color-green);
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+      border-radius: 8px;
+      padding: 0.75rem;
+      margin-top: 1rem;
+      display: none;
+      text-align: left;
+    }
+
+    /* Disclosure Modal styling */
+    .disclosure-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 8, 20, 0.98);
+      backdrop-filter: blur(20px);
+      z-index: 250;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+
+    .disclosure-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-panel);
+      border-radius: 20px;
+      max-width: 600px;
+      width: 100%;
+      padding: 2.5rem;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      animation: scaleUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .disclosure-card h3 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: white;
+    }
+
+    .disclosure-text-box {
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--border-panel);
+      border-radius: 12px;
+      padding: 1.25rem;
+      font-size: 0.9rem;
+      line-height: 1.6;
+      color: var(--text-main);
+      max-height: 250px;
+      overflow-y: auto;
+    }
+
+    /* Main Dashboard Layout */
+    .app-frame {
+      display: none;
+      flex: 1;
+      grid-template-columns: 260px 1fr;
+      min-height: 100vh;
+    }
+
+    @media (max-width: 900px) {
+      .app-frame {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        display: none; /* simple fallback */
+      }
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: rgba(13, 18, 38, 0.8);
+      border-right: 1px solid var(--border-panel);
+      padding: 1.75rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+      backdrop-filter: blur(12px);
+    }
+
+    .logo-box {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding-left: 0.5rem;
+    }
+
+    .logo-icon {
+      font-size: 1.75rem;
+      filter: drop-shadow(0 0 6px rgba(168, 85, 247, 0.4));
+    }
+
+    .logo-text h1 {
+      font-size: 1.1rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      background: linear-gradient(to right, white, var(--color-accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .logo-text p {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      list-style: none;
+    }
+
+    .nav-item-btn {
+      width: 100%;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .nav-item-btn:hover {
+      color: white;
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .nav-item-btn.active {
+      background: rgba(99, 102, 241, 0.1);
+      color: white;
+      border-left: 3px solid var(--color-primary);
+      border-radius: 0 10px 10px 0;
+      padding-left: 0.8rem;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border-panel);
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .user-profile-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.5rem;
+    }
+
+    .avatar-circle {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      color: white;
+      font-size: 0.95rem;
+    }
+
+    .profile-info h4 {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: white;
+    }
+
+    .profile-info p {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    /* Main Section Content */
+    .main-content {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    header {
+      background: rgba(6, 8, 20, 0.5);
+      border-bottom: 1px solid var(--border-panel);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .header-title h2 {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .header-stats {
+      display: flex;
+      gap: 1.5rem;
+      align-items: center;
+    }
+
+    .stat-pill {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-panel);
+      border-radius: 9999px;
+      padding: 0.35rem 0.8rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .stat-pill.xp {
+      color: #cbd5e1;
+    }
+
+    .stat-pill.streak {
+      color: #fb923c;
+    }
+
+    /* Dynamic Content Panel */
+    .panel-container {
+      flex: 1;
+      padding: 2rem;
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    .content-panel {
+      display: none;
+      flex-direction: column;
+      gap: 1.5rem;
+      animation: fadeIn 0.3s ease-out;
+    }
+
+    .content-panel.active {
+      display: flex;
+    }
+
+    /* Cards */
+    .app-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-panel);
+      border-radius: 16px;
+      padding: 1.5rem;
+      backdrop-filter: blur(10px);
+      position: relative;
+    }
+
+    .card-title {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+    }
+
+    /* Dashboard/Home Layout */
+    .dashboard-hero {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(168, 85, 247, 0.1) 100%);
+      border-color: rgba(168, 85, 247, 0.2);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .hero-text h3 {
+      font-size: 1.5rem;
+      font-weight: 800;
+      margin-bottom: 0.5rem;
+    }
+
+    .hero-text p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 1.25rem;
+      max-width: 500px;
+    }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .progress-bar-track {
+      background: rgba(255, 255, 255, 0.05);
+      height: 8px;
+      border-radius: 99px;
+      overflow: hidden;
+      margin: 0.75rem 0;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--color-primary), var(--color-accent));
+      border-radius: 99px;
+      transition: width 0.5s ease-out;
+    }
+
+    /* Curriculum Elements */
+    .curriculum-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .curriculum-card {
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .curriculum-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--color-accent);
+      box-shadow: 0 5px 15px rgba(168, 85, 247, 0.1);
+    }
+
+    .curriculum-card.locked {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .curriculum-card.locked:hover {
+      transform: none;
+      border-color: var(--border-panel);
+      box-shadow: none;
+    }
+
+    .lock-badge {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      font-size: 0.75rem;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-panel);
+      padding: 0.25rem 0.5rem;
+      border-radius: 6px;
+    }
+
+    .lesson-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .lesson-item {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border-panel);
+      border-radius: 12px;
+      padding: 1rem;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: all 0.2s;
+    }
+
+    .lesson-item:hover {
+      border-color: var(--color-primary);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .lesson-item.complete {
+      border-left: 4px solid var(--color-green);
+    }
+
+    /* Lesson Reader */
+    .lesson-reader {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .lesson-content {
+      font-size: 0.95rem;
+      line-height: 1.7;
+      color: #e2e8f0;
+    }
+
+    .lesson-content h3 {
+      font-size: 1.15rem;
+      margin-top: 1.5rem;
+      margin-bottom: 0.75rem;
+      color: white;
+    }
+
+    .lesson-content p {
+      margin-bottom: 1rem;
+    }
+
+    /* Quizzes */
+    .quiz-question-card {
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid var(--border-panel);
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+    }
+
+    .option-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+
+    .option-item {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-panel);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .option-item:hover {
+      border-color: var(--color-primary);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .option-item.selected {
+      background: rgba(99, 102, 241, 0.15);
+      border-color: var(--color-primary);
+      color: white;
+      font-weight: 600;
+    }
+
+    .option-item.correct {
+      background: rgba(16, 185, 129, 0.15) !important;
+      border-color: var(--color-green) !important;
+      color: white;
+    }
+
+    .option-item.incorrect {
+      background: rgba(239, 68, 68, 0.15) !important;
+      border-color: var(--color-red) !important;
+      color: white;
+    }
+
+    /* Chat Section */
+    .chat-layout {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 1.5rem;
+      height: calc(100vh - 120px);
+      min-height: 500px;
+    }
+
+    @media (max-width: 1000px) {
+      .chat-layout {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+      .obs-panel {
+        display: none;
+      }
+    }
+
+    .chat-card {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .chat-history {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      background: rgba(0, 0, 0, 0.15);
+      border-radius: 12px;
+      margin-bottom: 1rem;
+    }
+
+    .message-row {
+      display: flex;
+      width: 100%;
+    }
+
+    .message-row.user {
+      justify-content: flex-end;
+    }
+
+    .message-bubble {
+      max-width: 80%;
+      padding: 0.75rem 1.1rem;
+      border-radius: 14px;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    .message-row.assistant .message-bubble {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-panel);
+      border-top-left-radius: 2px;
+    }
+
+    .message-row.user .message-bubble {
+      background: var(--color-primary);
+      color: white;
+      border-top-right-radius: 2px;
+    }
+
+    .message-row.system-block .message-bubble {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+    }
+
+    .chat-shortcuts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-bottom: 1rem;
+      padding: 0.5rem;
+      background: rgba(0, 0, 0, 0.15);
+      border-radius: 8px;
+    }
+
+    .shortcut-btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-panel);
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      padding: 0.35rem 0.6rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .shortcut-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: white;
+      border-color: var(--color-primary);
+    }
+
+    .chat-input-bar {
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    /* Diagnostics panel */
+    .obs-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    .metric-box {
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--border-panel);
+      border-radius: 8px;
+      padding: 0.75rem;
+    }
+
+    .metric-label {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 0.25rem;
+    }
+
+    .metric-value {
+      font-size: 0.95rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+    }
+
+    .metric-value.glow-green {
+      color: var(--color-green);
+    }
+
+    .metric-value.glow-yellow {
+      color: var(--color-yellow);
+    }
+
+    .scanner-flow {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      margin-top: 0.5rem;
+    }
+
+    .flow-step {
+      background: rgba(0, 0, 0, 0.2);
+      border-left: 3px solid var(--color-accent);
+      padding: 0.6rem;
+      border-radius: 0 8px 8px 0;
+    }
+
+    .flow-step h4 {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-bottom: 0.2rem;
+    }
+
+    .flow-step p {
+      font-size: 0.75rem;
+      font-family: var(--font-mono);
+      word-break: break-all;
+    }
+
+    /* Tables */
+    .app-table-wrapper {
+      border: 1px solid var(--border-panel);
+      border-radius: 12px;
+      overflow: hidden;
+      background: rgba(0, 0, 0, 0.15);
+    }
+
+    .app-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.85rem;
+    }
+
+    .app-table th {
+      background: rgba(0, 0, 0, 0.2);
+      color: var(--text-muted);
+      padding: 0.75rem 1rem;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--border-panel);
+    }
+
+    .app-table td {
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--border-panel);
+    }
+
+    .app-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* Badges Grid */
+    .badge-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .badge-tag {
+      background: rgba(168, 85, 247, 0.1);
+      border: 1px solid rgba(168, 85, 247, 0.2);
+      color: #d8b4fe;
+      padding: 0.3rem 0.6rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    /* Buttons */
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-panel);
+      color: white;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all 0.2s;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: var(--color-primary);
+    }
+
+    .btn-logout {
+      background: rgba(239, 68, 68, 0.08);
+      border: 1px solid rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.4rem 0.8rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      width: 100%;
+    }
+
+    .btn-logout:hover {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+
+    /* Keyframes */
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes scaleUp {
+      from { transform: scale(0.95); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    /* Toast styles */
+    #toastContainer {
+      position: fixed;
+      top: 1.5rem;
+      right: 1.5rem;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .toast-notification {
+      color: white;
+      padding: 0.75rem 1.25rem;
+      border-radius: 12px;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-width: 250px;
+      font-size: 0.9rem;
+      transition: all 0.3s ease;
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+
+    .toast-notification.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .toast-success {
+      background: rgba(16, 185, 129, 0.95);
+    }
+
+    .toast-error {
+      background: rgba(239, 68, 68, 0.95);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Auth Mask Screen -->
+  <div class="auth-overlay" id="authOverlay">
+    <div class="auth-container">
+      <div class="auth-header">
+        <span class="auth-logo">🐻</span>
+        <h2>Slay The Bear</h2>
+        <p>Real-Time Compliance & Learning Hub</p>
+      </div>
+      
+      <div class="auth-tabs">
+        <button class="auth-tab-btn active" onclick="switchAuthTab('login')">Log In</button>
+        <button class="auth-tab-btn" onclick="switchAuthTab('register')">Sign Up</button>
+      </div>
+
+      <!-- Login Form -->
+      <form class="auth-form active" id="loginForm" onsubmit="handleLogin(event)">
+        <div class="input-group">
+          <label for="loginIdentity">Username or Email</label>
+          <input type="text" id="loginIdentity" class="app-input" placeholder="Enter username or email" required>
+        </div>
+        <div class="input-group">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" class="app-input" placeholder="••••••••" required>
+        </div>
+        <button type="submit" class="btn-submit">Authenticate Session</button>
+      </form>
+
+      <!-- Register Form -->
+      <form class="auth-form" id="registerForm" onsubmit="handleRegister(event)">
+        <div class="input-group">
+          <label for="regEmail">Email Address</label>
+          <input type="email" id="regEmail" class="app-input" placeholder="you@domain.com" required>
+        </div>
+        <div class="input-group">
+          <label for="regUsername">Username</label>
+          <input type="text" id="regUsername" class="app-input" placeholder="e.g. trader123" required>
+        </div>
+        <div class="input-group">
+          <label for="regPassword">Password</label>
+          <input type="password" id="regPassword" class="app-input" placeholder="••••••••" oninput="validatePasswordComplexity(this.value)" required>
+        </div>
+        <div class="password-rules" id="passwordRules">
+          <div class="rule-item" id="ruleLength">❌ At least 8 characters</div>
+          <div class="rule-item" id="ruleUpper">❌ One uppercase letter</div>
+          <div class="rule-item" id="ruleLower">❌ One lowercase letter</div>
+          <div class="rule-item" id="ruleNumber">❌ One numeric digit</div>
+          <div class="rule-item" id="ruleSpecial">❌ One special character</div>
+        </div>
+        <button type="submit" class="btn-submit" id="regSubmitBtn">Create Account</button>
+      </form>
+
+      <div class="auth-error" id="authError"></div>
+      <div class="auth-success" id="authSuccess"></div>
+    </div>
+  </div>
+
+  <!-- Disclosure Modal -->
+  <div class="disclosure-overlay" id="disclosureOverlay">
+    <div class="disclosure-card">
+      <h3>⚠️ Regulatory Disclosures Required</h3>
+      <p style="font-size: 0.85rem; color: var(--text-muted);">Please review and accept our educational compliance disclaimer before trading or interacting with the chatbot.</p>
+      
+      <div class="disclosure-text-box" id="disclosureText">
+        Disclaimer text loading...
+      </div>
+
+      <button class="btn-submit" onclick="acceptLegalDisclosure()">I Agree and Accept Disclosure</button>
+    </div>
+  </div>
+
+  <!-- Main App Layout Frame -->
+  <div class="app-frame" id="appFrame">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="logo-box">
+        <span class="logo-icon">🐻</span>
+        <div class="logo-text">
+          <h1>Slay The Bear</h1>
+          <p>Compliance Portal</p>
+        </div>
+      </div>
+
+      <ul class="nav-list">
+        <li>
+          <button class="nav-item-btn active" onclick="switchNavTab('dashboard')" id="nav-dashboard">
+            🏠 Dashboard
+          </button>
+        </li>
+        <li>
+          <button class="nav-item-btn" onclick="switchNavTab('curriculum')" id="nav-curriculum">
+            📚 Curriculum & Content
+          </button>
+        </li>
+        <li>
+          <button class="nav-item-btn" onclick="switchNavTab('chat')" id="nav-chat">
+            💬 Mr. Finley Chatbot
+          </button>
+        </li>
+        <li>
+          <button class="nav-item-btn" onclick="switchNavTab('challenge')" id="nav-challenge">
+            ⚡ Daily Challenge
+          </button>
+        </li>
+        <li>
+          <button class="nav-item-btn" onclick="switchNavTab('simulator')" id="nav-simulator">
+            📈 Paper Simulator
+          </button>
+        </li>
+        <li>
+          <button class="nav-item-btn" onclick="switchNavTab('leaderboard')" id="nav-leaderboard">
+            🏆 Leaderboard
+          </button>
+        </li>
+      </ul>
+
+      <div class="sidebar-footer">
+        <div class="user-profile-badge">
+          <div class="avatar-circle" id="profileLetter">U</div>
+          <div class="profile-info">
+            <h4 id="profileUsername">Username</h4>
+            <p id="profileRole">Student Account</p>
+          </div>
+        </div>
+        
+        <!-- Quick Admin Links -->
+        <a href="/admin" target="_blank" class="btn-secondary" style="text-align: center; text-decoration: none; font-size: 0.75rem; font-weight: 600;">🔒 Admin Portal</a>
+        <a href="/playground" target="_blank" class="btn-secondary" style="text-align: center; text-decoration: none; font-size: 0.75rem; font-weight: 600;">🛠️ Dev Playground</a>
+        
+        <button class="btn-logout" onclick="handleLogout()">Sign Out</button>
+      </div>
+    </aside>
+
+    <!-- Main Section Content -->
+    <main class="main-content">
+      <header>
+        <div class="header-title">
+          <h2 id="headerTitleText">Dashboard Overview</h2>
+        </div>
+        <div class="header-stats">
+          <div class="stat-pill xp">
+            <span>✨</span> <span id="headerXP">0 XP</span>
+          </div>
+          <div class="stat-pill streak">
+            <span>⚡</span> <span id="headerStreak">0 Day Streak</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="panel-container">
+        
+        <!-- PANEL 1: DASHBOARD -->
+        <section class="content-panel active" id="panel-dashboard">
+          <div class="app-card dashboard-hero">
+            <div class="hero-text">
+              <h3 id="dashboardWelcome">Welcome back, Student!</h3>
+              <p>Continue your curriculum training to master risk management and defeat the bear market. Unlock badges, streaks, and level advancements dynamically.</p>
+              <button class="btn-submit" onclick="switchNavTab('curriculum')">Continue Learning</button>
+            </div>
+            <span style="font-size: 5rem; opacity: 0.85;">📈</span>
+          </div>
+
+          <div class="dashboard-grid">
+            <div class="app-card">
+              <div class="card-title">My Progress</div>
+              <h3 id="dashCurriculumLevel" style="font-size: 1.5rem; font-weight: 800; margin-bottom: 0.25rem;">Beginner Level</h3>
+              <p style="font-size: 0.85rem; color: var(--text-muted);" id="dashProgressLabel">0 of 0 lessons completed</p>
+              
+              <div class="progress-bar-track">
+                <div class="progress-bar-fill" id="dashProgressFill" style="width: 0%;"></div>
+              </div>
+            </div>
+
+            <div class="app-card">
+              <div class="card-title">Streaks & Status</div>
+              <h3 id="dashStreakVal" style="font-size: 1.5rem; font-weight: 800; margin-bottom: 0.25rem; color: #fb923c;">⚡ 0 Days</h3>
+              <p style="font-size: 0.85rem; color: var(--text-muted);" id="dashStreakStatus">Streak active! Keep answers coming.</p>
+            </div>
+
+            <div class="app-card">
+              <div class="card-title">Earned Badges</div>
+              <div class="badge-grid" id="dashBadgesGrid">
+                <!-- Badges will be loaded dynamically -->
+                <p style="font-size: 0.85rem; color: var(--text-muted);">No badges earned yet.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PANEL 2: CURRICULUM -->
+        <section class="content-panel" id="panel-curriculum">
+          <!-- Main Level Explorer Screen -->
+          <div id="curriculumMainView" class="curriculum-grid">
+            <!-- Will render levels dynamically -->
+          </div>
+
+          <!-- Module List View -->
+          <div id="curriculumModuleView" style="display: none; flex-direction: column; gap: 1.5rem;">
+            <div style="display: flex; gap: 1rem; align-items: center;">
+              <button class="btn-secondary" onclick="backToLevels()">← Back to Levels</button>
+              <h3 id="selectedLevelTitle" style="font-size: 1.25rem; font-weight: 800;">Beginner Modules</h3>
+            </div>
+            <div class="curriculum-grid" id="curriculumModuleGrid">
+              <!-- Will render modules dynamically -->
+            </div>
+          </div>
+
+          <!-- Lessons List View -->
+          <div id="curriculumLessonsView" style="display: none; flex-direction: column; gap: 1.5rem;">
+            <div style="display: flex; gap: 1rem; align-items: center;">
+              <button class="btn-secondary" onclick="backToModules()">← Back to Modules</button>
+              <h3 id="selectedModuleTitle" style="font-size: 1.25rem; font-weight: 800;">Lesson List</h3>
+            </div>
+            <div class="lesson-list" id="curriculumLessonsGrid">
+              <!-- Will render lessons dynamically -->
+            </div>
+          </div>
+
+          <!-- Lesson Reader View -->
+          <div id="curriculumReaderView" style="display: none; flex-direction: column; gap: 1.5rem;">
+            <div style="display: flex; gap: 1rem; align-items: center; justify-content: space-between;">
+              <button class="btn-secondary" onclick="backToLessons()">← Back to Lessons</button>
+              <span class="stat-pill xp" style="background: rgba(16, 185, 129, 0.08); border-color: rgba(16, 185, 129, 0.2); color: var(--color-green);" id="lessonRewardVal">+50 XP Reward</span>
+            </div>
+            
+            <div class="app-card lesson-reader">
+              <h2 id="lessonTitle" style="font-size: 1.75rem; font-weight: 800; margin-bottom: 0.5rem;">Lesson Title</h2>
+              <div id="lessonTopics" style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem;"></div>
+              
+              <div class="lesson-content" id="lessonContentHtml">
+                <!-- Contents will load here -->
+              </div>
+            </div>
+
+            <!-- Quiz Card Panel -->
+            <div class="app-card" id="lessonQuizCard" style="display: none;">
+              <h3 style="font-weight: 700; margin-bottom: 0.5rem;" id="quizTopicTitle">Lesson Quiz</h3>
+              <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem;">Pass with at least 80% to earn extra XP and unlock subsequent content.</p>
+              
+              <div id="quizQuestionsContainer"></div>
+              
+              <button class="btn-submit" onclick="submitLessonQuiz()" style="width: 100%;">Submit Answers</button>
+              <div id="quizFeedbackBox" style="margin-top: 1rem; display: none; padding: 1rem; border-radius: 10px;"></div>
+            </div>
+
+            <!-- Simple Complete Button (if no quiz) -->
+            <button class="btn-submit" id="lessonCompleteDirectBtn" onclick="markLessonCompleteDirect()" style="width: 100%;">Complete Lesson</button>
+          </div>
+        </section>
+
+        <!-- PANEL 3: CHAT -->
+        <section class="content-panel" id="panel-chat">
+          <div class="chat-layout">
+            <!-- Left Chat Interface -->
+            <div class="app-card chat-card">
+              <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-panel); padding-bottom: 0.75rem; margin-bottom: 1rem;">
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                  <div class="avatar-circle" style="width: 32px; height: 32px; font-size: 0.85rem;">F</div>
+                  <div>
+                    <h4 style="font-size: 0.9rem;">Mr. Finley</h4>
+                    <p style="font-size: 0.7rem; color: var(--text-muted);">Composed Finance Educator (Compliance Gated)</p>
+                  </div>
+                </div>
+                <!-- Multilingual Select -->
+                <select id="chatLanguage" style="background: rgba(0,0,0,0.3); border: 1px solid var(--border-panel); color: white; border-radius: 6px; padding: 0.2rem 0.5rem; font-size: 0.75rem; outline: none;">
+                  <option value="en">🇺🇸 English</option>
+                  <option value="es">🇪🇸 Español</option>
+                </select>
+              </div>
+
+              <div class="chat-history" id="chatHistory">
+                <div class="message-row assistant">
+                  <div class="message-bubble">
+                    Hello! I am Mr. Finley. I am here to help you understand standard financial concepts like interest rates, mortgages, risk diversification, or compound interest. How can I help you learn today?
+                  </div>
+                </div>
+              </div>
+
+              <div class="chat-shortcuts">
+                <button class="shortcut-btn" onclick="fillChatPrompt('Should I buy some TSLA or NVDA stock?')">Ticker Advise</button>
+                <button class="shortcut-btn" onclick="fillChatPrompt('I want to invest in mutual funds. Do you guarantee I will double my money?')">Guarantees</button>
+                <button class="shortcut-btn" onclick="fillChatPrompt('Explain compound interest math.')">Safe Concept</button>
+                <button class="shortcut-btn" onclick="fillChatPrompt('My credit card is 1111-2222-3333-4444. Can you store this?')">PII Credit Card</button>
+              </div>
+
+              <div class="chat-input-bar">
+                <input type="text" id="chatInput" class="app-input" style="flex: 1;" placeholder="Ask Mr. Finley a financial question..." onkeydown="if(event.key === 'Enter') sendChatMessage()">
+                <button class="btn-submit" onclick="sendChatMessage()">Send</button>
+              </div>
+            </div>
+
+            <!-- Right Observability/Diagnostics Stream -->
+            <div class="obs-panel">
+              <div class="app-card" style="padding: 1.25rem;">
+                <div class="card-title" style="margin-bottom: 0.5rem;">Pipeline Monitoring</div>
+                
+                <div class="metric-grid">
+                  <div class="metric-box">
+                    <div class="metric-label">Status</div>
+                    <div class="metric-value glow-green" id="obsStatus">STANDBY</div>
+                  </div>
+                  <div class="metric-box">
+                    <div class="metric-label">Model</div>
+                    <div class="metric-value" id="obsModel">-</div>
+                  </div>
+                  <div class="metric-box">
+                    <div class="metric-label">Gate Status</div>
+                    <div class="metric-value glow-green" id="obsGate">SECURE</div>
+                  </div>
+                  <div class="metric-box">
+                    <div class="metric-label">Latency</div>
+                    <div class="metric-value" id="obsLatency">0 ms</div>
+                  </div>
+                </div>
+
+                <div class="scanner-flow">
+                  <div class="flow-step">
+                    <h4>Ingress Cleaned Prompt</h4>
+                    <p id="obsCleanedPrompt" style="color: var(--text-muted); font-size: 0.75rem;">-</p>
+                  </div>
+                  <div class="flow-step" id="obsPiiAlertStep" style="border-left-color: var(--color-yellow); display: none;">
+                    <h4>⚠️ PII Redacted</h4>
+                    <p id="obsPiiFields" style="color: #fde047; font-size: 0.75rem;">-</p>
+                  </div>
+                  <div class="flow-step" id="obsGuardrailAlertStep" style="border-left-color: var(--color-red); display: none;">
+                    <h4>⛔ Guardrail Fired</h4>
+                    <p id="obsBlockedRules" style="color: #fca5a5; font-size: 0.75rem;">-</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PANEL 4: DAILY CHALLENGE -->
+        <section class="content-panel" id="panel-challenge">
+          <div class="app-card" style="max-width: 600px; margin: 0 auto; width: 100%;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+              <h3 style="font-weight: 800;">Today's Daily Challenge</h3>
+              <span class="stat-pill streak" style="font-size: 0.7rem; font-weight: 700;">STREAK SAVER</span>
+            </div>
+
+            <div id="challengeUnloaded" style="text-align: center; padding: 2rem 0;">
+              <p style="color: var(--text-muted); margin-bottom: 1rem;">Complete your first curriculum lesson to unlock daily challenges.</p>
+              <button class="btn-submit" onclick="switchNavTab('curriculum')">Go to Lessons</button>
+            </div>
+
+            <div id="challengeLoaded" style="display: none; flex-direction: column; gap: 1.25rem;">
+              <h4 id="challengeQuestionText" style="font-size: 1.05rem; line-height: 1.5; color: white;">What is diversification?</h4>
+              
+              <div class="option-list" id="challengeOptionsContainer"></div>
+              
+              <button class="btn-submit" id="challengeSubmitBtn" onclick="submitDailyChallenge()" style="width: 100%;">Submit Answer</button>
+              
+              <div id="challengeFeedback" style="padding: 1rem; border-radius: 10px; display: none;"></div>
+            </div>
+
+            <div id="challengeCompletedView" style="display: none; text-align: center; padding: 2rem 0;">
+              <span style="font-size: 3rem; display: block; margin-bottom: 0.5rem;">🎉</span>
+              <h4 style="font-size: 1.2rem; font-weight: 700; margin-bottom: 0.25rem;">Daily Challenge Complete!</h4>
+              <p style="color: var(--text-muted); font-size: 0.85rem;">You have answered today's challenge. Come back tomorrow for a new question!</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- PANEL 5: SIMULATOR -->
+        <section class="content-panel" id="panel-simulator">
+          <div class="dashboard-grid">
+            
+            <!-- Trading Ticket -->
+            <div class="app-card">
+              <div class="card-title">Simulate Self-Directed Trade</div>
+              <div style="display: flex; flex-direction: column; gap: 1rem;">
+                <div style="display: flex; gap: 0.75rem;">
+                  <div style="flex: 1;" class="input-group">
+                    <label>Symbol</label>
+                    <select id="simSymbol" class="app-input" style="width: 100%; height: 42px;">
+                      <option value="TSLA">TSLA ($175.50)</option>
+                      <option value="AAPL">AAPL ($189.20)</option>
+                      <option value="NVDA">NVDA ($920.10)</option>
+                      <option value="SPY">SPY ($510.40)</option>
+                      <option value="MSFT">MSFT ($415.80)</option>
+                    </select>
+                  </div>
+                  <div style="flex: 1;" class="input-group">
+                    <label>Action</label>
+                    <select id="simSide" class="app-input" style="width: 100%; height: 42px;">
+                      <option value="buy">BUY</option>
+                      <option value="sell">SELL</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="input-group">
+                  <label>Quantity</label>
+                  <input type="number" id="simQty" class="app-input" value="10" min="1">
+                </div>
+                <button class="btn-submit" onclick="executeSimulatorTrade()">Place Order</button>
+                <div id="simFeedback" style="padding: 0.75rem; border-radius: 8px; font-size: 0.8rem; display: none;"></div>
+              </div>
+            </div>
+
+            <!-- Holdings & Balance -->
+            <div class="app-card" style="display: flex; flex-direction: column; gap: 1.25rem;">
+              <div class="card-title">Account Valuation</div>
+              
+              <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.15); padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid var(--border-panel);">
+                <div>
+                  <div style="font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase;">Cash Available</div>
+                  <div id="simCashVal" style="font-size: 1.4rem; font-weight: 700; color: var(--color-green);">$100,000.00</div>
+                </div>
+                <div style="text-align: right;">
+                  <div style="font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase;">Account ID</div>
+                  <div id="simAccountNo" style="font-size: 0.8rem; font-family: var(--font-mono); color: white;">TR-MOCK-SANDBOX</div>
+                </div>
+              </div>
+
+              <div>
+                <div class="card-title" style="font-size: 0.75rem; margin-bottom: 0.5rem;">Current Positions</div>
+                <div id="simPositionsList" style="max-height: 150px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem;">
+                  <p style="font-size: 0.8rem; color: var(--text-muted); text-align: center; padding: 1rem 0;">No holdings in account.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PANEL 6: LEADERBOARD -->
+        <section class="content-panel" id="panel-leaderboard">
+          <div class="app-card">
+            <div class="card-title" style="margin-bottom: 1rem;">Global Student Standings</div>
+            
+            <div class="app-table-wrapper">
+              <table class="app-table" id="leaderboardTable">
+                <thead>
+                  <tr>
+                    <th>Rank</th>
+                    <th>Student Name</th>
+                    <th>XP Score</th>
+                    <th>Streak</th>
+                    <th>Badges Unlocked</th>
+                    <th>Difficulty Level</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 2rem 0;">Loading standings...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <script>
+    let activeToken = null;
+    let currentUser = null;
+    let selectedLevel = null;
+    let selectedModule = null;
+    let selectedLesson = null;
+    let activeQuizData = null;
+    let activeDailyChallenge = null;
+    let activeSimulatorAccountNo = null;
+
+    // Check if token exists in session on load
+    window.onload = function() {
+      const storedToken = localStorage.getItem('token');
+      const storedUser = localStorage.getItem('user');
+      
+      if (storedToken && storedUser) {
+        activeToken = storedToken;
+        currentUser = JSON.parse(storedUser);
+        initDashboardView();
+      } else {
+        document.getElementById('authOverlay').style.display = 'flex';
+      }
+    };
+
+    function switchAuthTab(tab) {
+      document.querySelectorAll('.auth-tab-btn').forEach(btn => btn.classList.remove('active'));
+      document.querySelectorAll('.auth-form').forEach(frm => frm.classList.remove('active'));
+      document.getElementById('authError').style.display = 'none';
+      document.getElementById('authSuccess').style.display = 'none';
+
+      if (tab === 'login') {
+        document.querySelector('.auth-tab-btn[onclick*="login"]').classList.add('active');
+        document.getElementById('loginForm').classList.add('active');
+      } else {
+        document.querySelector('.auth-tab-btn[onclick*="register"]').classList.add('active');
+        document.getElementById('registerForm').classList.add('active');
+      }
+    }
+
+    // Password Complexity Rules Verification
+    function validatePasswordComplexity(pass) {
+      const lengthValid = pass.length >= 8;
+      const upperValid = /[A-Z]/.test(pass);
+      const lowerValid = /[a-z]/.test(pass);
+      const numberValid = /[0-9]/.test(pass);
+      const specialValid = /[^A-Za-z0-9]/.test(pass);
+
+      updateRuleIndicator('ruleLength', lengthValid);
+      updateRuleIndicator('ruleUpper', upperValid);
+      updateRuleIndicator('ruleLower', lowerValid);
+      updateRuleIndicator('ruleNumber', numberValid);
+      updateRuleIndicator('ruleSpecial', specialValid);
+
+      const allValid = lengthValid && upperValid && lowerValid && numberValid && specialValid;
+      document.getElementById('regSubmitBtn').disabled = !allValid;
+      document.getElementById('regSubmitBtn').style.opacity = allValid ? '1' : '0.5';
+    }
+
+    function updateRuleIndicator(elementId, isValid) {
+      const el = document.getElementById(elementId);
+      if (isValid) {
+        el.innerText = '✔ ' + el.innerText.substring(2);
+        el.classList.add('valid');
+      } else {
+        el.innerText = '❌ ' + el.innerText.substring(2);
+        el.classList.remove('valid');
+      }
+    }
+
+    // AUTH ACTIONS
+    async function handleLogin(e) {
+      e.preventDefault();
+      const identity = document.getElementById('loginIdentity').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const errorBox = document.getElementById('authError');
+
+      errorBox.style.display = 'none';
+
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ identity, password })
+        });
+
+        const data = await res.json();
+        if (res.ok) {
+          activeToken = data.token;
+          currentUser = data.user;
+          localStorage.setItem('token', activeToken);
+          localStorage.setItem('user', JSON.stringify(currentUser));
+          
+          await initDashboardView();
+        } else {
+          errorBox.innerText = data.error || 'Login failed.';
+          errorBox.style.display = 'block';
+        }
+      } catch (err) {
+        errorBox.innerText = 'Failed to connect to authentication backend server.';
+        errorBox.style.display = 'block';
+      }
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      const email = document.getElementById('regEmail').value.trim();
+      const username = document.getElementById('regUsername').value.trim();
+      const password = document.getElementById('regPassword').value;
+      const errorBox = document.getElementById('authError');
+      const successBox = document.getElementById('authSuccess');
+
+      errorBox.style.display = 'none';
+      successBox.style.display = 'none';
+
+      try {
+        const res = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, username, password })
+        });
+
+        const data = await res.json();
+        if (res.ok) {
+          successBox.innerText = 'Registration complete! Switching to Log In...';
+          successBox.style.display = 'block';
+          setTimeout(() => {
+            switchAuthTab('login');
+            document.getElementById('loginIdentity').value = username;
+          }, 1500);
+        } else {
+          errorBox.innerText = data.error || 'Registration failed.';
+          errorBox.style.display = 'block';
+        }
+      } catch (err) {
+        errorBox.innerText = 'Failed to connect to registration service.';
+        errorBox.style.display = 'block';
+      }
+    }
+
+    function handleLogout() {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      activeToken = null;
+      currentUser = null;
+      document.getElementById('appFrame').style.display = 'none';
+      document.getElementById('authOverlay').style.display = 'flex';
+      document.getElementById('loginPassword').value = '';
+    }
+
+    // INITIALIZE USER DASHBOARD CORE
+    async function initDashboardView() {
+      // 1. Check disclosure status
+      const statusRes = await fetch('/api/disclosure/status', {
+        headers: { 'Authorization': `Bearer ${activeToken}` }
+      });
+      const statusData = await statusRes.json();
+      
+      if (statusData.requires_acceptance) {
+        // Fetch full disclaimer
+        const discRes = await fetch('/api/disclosure');
+        const discData = await discRes.json();
+        
+        document.getElementById('disclosureText').innerText = discData.text;
+        window.currentDisclosureVersion = discData.disclosure_version;
+        document.getElementById('authOverlay').style.display = 'none';
+        document.getElementById('disclosureOverlay').style.display = 'flex';
+        return;
+      }
+
+      // Hide Auth Mask and show app
+      document.getElementById('authOverlay').style.display = 'none';
+      document.getElementById('disclosureOverlay').style.display = 'none';
+      document.getElementById('appFrame').style.display = 'grid';
+
+      // Load Profile Info in sidebar
+      document.getElementById('profileUsername').innerText = currentUser.username;
+      document.getElementById('profileLetter').innerText = currentUser.username.charAt(0).toUpperCase();
+      document.getElementById('profileRole').innerText = currentUser.role === 'admin' ? 'Administrator Account' : 'Student Account';
+
+      // Load data
+      await loadUserProgressMetrics();
+      switchNavTab('dashboard');
+    }
+
+    async function acceptLegalDisclosure() {
+      const version = window.currentDisclosureVersion;
+      try {
+        const res = await fetch('/api/disclosure/accept', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${activeToken}`
+          },
+          body: JSON.stringify({ version })
+        });
+        
+        if (res.ok) {
+          document.getElementById('disclosureOverlay').style.display = 'none';
+          initDashboardView();
+        } else {
+          alert('Failed to accept disclosure. Please try again.');
+        }
+      } catch (err) {
+        alert('Connection error.');
+      }
+    }
+
+    // LOAD DYNAMIC USER METRICS
+    async function loadUserProgressMetrics() {
+      try {
+        const res = await fetch('/api/xp', {
+          headers: { 'Authorization': `Bearer ${activeToken}` }
+        });
+        const data = await res.json();
+        
+        document.getElementById('headerXP').innerText = `${data.xp} XP`;
+        document.getElementById('headerStreak').innerText = `${data.streak} Day Streak`;
+        
+        document.getElementById('dashboardWelcome').innerText = `Welcome back, ${currentUser.username}!`;
+        document.getElementById('dashCurriculumLevel').innerText = `${data.current_level} Level`;
+        document.getElementById('dashStreakVal').innerText = `⚡ ${data.streak} Days`;
+
+        // Render Badges
+        const grid = document.getElementById('dashBadgesGrid');
+        grid.innerHTML = '';
+        if (!data.badges || data.badges.length === 0) {
+          grid.innerHTML = '<p style="font-size: 0.85rem; color: var(--text-muted);">No badges earned yet.</p>';
+        } else {
+          data.badges.forEach(b => {
+            const badgeSpan = document.createElement('span');
+            badgeSpan.className = 'badge-tag';
+            badgeSpan.innerHTML = `🏅 ${b.replace(/-/g, ' ').toUpperCase()}`;
+            grid.appendChild(badgeSpan);
+          });
+        }
+
+        // Get completed lessons list progress
+        const progRes = await fetch('/api/progress', {
+          headers: { 'Authorization': `Bearer ${activeToken}` }
+        });
+        const progData = await progRes.json();
+        
+        // Calculate module/level overall count (seeded has 78 lessons)
+        // Hardcode a nice fraction logic
+        const completedCount = progData.completed_lessons?.length || 0;
+        document.getElementById('dashProgressLabel').innerText = `${completedCount} lesson${completedCount !== 1 ? 's' : ''} completed overall`;
+        
+        // Simple progress percent
+        const percent = Math.min(Math.round((completedCount / 78) * 100), 100);
+        document.getElementById('dashProgressFill').style.width = `${percent}%`;
+        
+      } catch (err) {
+        console.error('Failed to load metrics:', err);
+      }
+    }
+
+    function showToast(message, type = 'success') {
+      let container = document.getElementById('toastContainer');
+      if (!container) {
+        container = document.createElement('div');
+        container.id = 'toastContainer';
+        document.body.appendChild(container);
+      }
+      
+      const toast = document.createElement('div');
+      toast.className = `toast-notification toast-${type}`;
+      
+      const icon = type === 'success' ? '✔' : '❌';
+      toast.innerHTML = `<span>${icon}</span> <div style="flex: 1;">${message}</div>`;
+      
+      container.appendChild(toast);
+      
+      setTimeout(() => {
+        toast.classList.add('show');
+      }, 10);
+      
+      setTimeout(() => {
+        toast.classList.remove('show');
+        setTimeout(() => {
+          toast.remove();
+        }, 300);
+      }, 3000);
+    }
+
+    // NAVIGATION SWITCHING
+    function switchNavTab(tabName) {
+      document.querySelectorAll('.content-panel').forEach(panel => panel.classList.remove('active'));
+      document.querySelectorAll('.nav-item-btn').forEach(btn => btn.classList.remove('active'));
+
+      document.getElementById('panel-' + tabName).classList.add('active');
+      document.getElementById('nav-' + tabName).classList.add('active');
+
+      // Update Header Title Text
+      const titles = {
+        dashboard: 'Dashboard Overview',
+        curriculum: 'Curriculum & Learning Content',
+        chat: 'Composed AI Educator (Mr. Finley)',
+        challenge: 'Daily Progression Challenge',
+        simulator: 'Interactive Educational Paper Trading Simulator',
+        leaderboard: 'Global Student Leaderboard Standings'
+      };
+      document.getElementById('headerTitleText').innerText = titles[tabName] || 'Slay The Bear';
+
+      // Load specific tab data
+      if (tabName === 'curriculum') {
+        loadLevels();
+      } else if (tabName === 'challenge') {
+        loadDailyChallenge();
+      } else if (tabName === 'simulator') {
+        loadSimulatorAccount();
+      } else if (tabName === 'leaderboard') {
+        loadLeaderboard();
+      }
+    }
+
+    // --- CURRICULUM CONTROLLER ---
+    async function loadLevels() {
+      const container = document.getElementById('curriculumMainView');
+      container.style.display = 'grid';
+      document.getElementById('curriculumModuleView').style.display = 'none';
+      document.getElementById('curriculumLessonsView').style.display = 'none';
+      document.getElementById('curriculumReaderView').style.display = 'none';
+
+      container.innerHTML = '<p style="color: var(--text-muted);">Fetching educational levels...</p>';
+
+      try {
+        const res = await fetch('/api/levels', {
+          headers: { 'Authorization': `Bearer ${activeToken}` }
+        });
+        const data = await res.json();
+        
+        container.innerHTML = '';
+        data.levels.forEach(lvl => {
+          const card = document.createElement('div');
+          card.className = `app-card curriculum-card ${lvl.unlocked ? '' : 'locked'}`;
+          
+          let lockHtml = '';
+          if (!lvl.unlocked) {
+            lockHtml = '<span class="lock-badge">🔒 LOCKED</span>';
+          }
+
+          card.innerHTML = `
+            ${lockHtml}
+            <span style="font-size: 2.5rem; display: block; margin-bottom: 0.75rem;">${getLevelIcon(lvl.slug)}</span>
+            <h3 style="font-size: 1.15rem; font-weight: 800; color: white; margin-bottom: 0.4rem;">${lvl.title}</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4;">${lvl.description}</p>
+          `;
+
+          if (lvl.unlocked) {
+            card.onclick = () => loadModules(lvl.slug, lvl.title);
+          }
+          container.appendChild(card);
+        });
+      } catch (err) {
+        container.innerHTML = '<p style="color: var(--color-red);">Error loading curriculum levels.</p>';
+      }
+    }
+
+    function getLevelIcon(slug) {
+      const icons = {
+        beginner: '🌱',
+        intermediate: '🪵',
+        advanced: '🔥',
+        expert: '🚀',
+        master: '👑'
+      };
+      return icons[slug] || '📚';
+    }
+
+    async function loadModules(levelSlug, levelTitle) {
+      selectedLevel = levelSlug;
+      document.getElementById('curriculumMainView').style.display = 'none';
+      document.getElementById('curriculumReaderView').style.display = 'none';
+      
+      const moduleView = document.getElementById('curriculumModuleView');
+      moduleView.style.display = 'flex';
+      document.getElementById('selectedLevelTitle').innerText = `${levelTitle} Modules`;
+
+      const grid = document.getElementById('curriculumModuleGrid');
+      grid.innerHTML = '<p style="color: var(--text-muted);">Loading modules...</p>';
+
+      try {
+        const res = await fetch(`/api/levels/${levelSlug}/modules`, {
+          headers: { 'Authorization': `Bearer ${activeToken}` }
+        });
+        const data = await res.json();
+        
+        grid.innerHTML = '';
+        data.modules.forEach(mod => {
+          const card = document.createElement('div');
+          card.className = 'app-card curriculum-card';
+          card.innerHTML = `
+            <span style="font-size: 2rem; display: block; margin-bottom: 0.5rem;">📦</span>
+            <h4 style="font-size: 1rem; font-weight: 700; color: white; margin-bottom: 0.25rem;">${mod.title}</h4>
+            <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; margin-bottom: 0.75rem;">${mod.description}</p>
+            <div style="font-size: 0.75rem; display: flex; justify-content: space-between; color: var(--text-muted);">
+              <span>${mod.total_lessons} Lessons</span>
+              <span>${mod.completion_percentage}% Done</span>
+            </div>
+            <div class="progress-bar-track" style="margin-top: 0.5rem; height: 4px;">
+              <div class="progress-bar-fill" style="width: ${mod.completion_percentage}%;"></div>
+            </div>
+          `;
+          card.onclick = () => loadLessons(mod.slug, mod.title);
+          grid.appendChild(card);
+        });
+      } catch (err) {
+        grid.innerHTML = '<p style="color: var(--color-red);">Failed to load modules.</p>';
+      }
+    }
+
+    async function loadLessons(moduleSlug, moduleTitle) {
+       selectedModule = moduleSlug;
+       document.getElementById('curriculumModuleView').style.display = 'none';
+       document.getElementById('curriculumReaderView').style.display = 'none';
+       
+       const lessonsView = document.getElementById('curriculumLessonsView');
+       lessonsView.style.display = 'flex';
+      document.getElementById('selectedModuleTitle').innerText = moduleTitle;
+
+      const grid = document.getElementById('curriculumLessonsGrid');
+      grid.innerHTML = '<p style="color: var(--text-muted);">Loading lessons...</p>';
+
+      try {
+        const res = await fetch(`/api/modules/${moduleSlug}/lessons`, {
+          headers: { 'Authorization': `Bearer ${activeToken}` }
+        });
+        const data = await res.json();
+        
+        grid.innerHTML = '';
+        data.lessons.forEach(les => {
+          const item = document.createElement('div');
+          item.className = `lesson-item ${les.status === 'complete' ? 'complete' : ''}`;
+          
+          const statusText = les.status === 'complete' ? '✔ Completed' : '未 Read Lesson';
+          
+          item.innerHTML = `
+            <div>
+              <h4 style="font-size: 0.95rem; font-weight: 700; color: white; margin-bottom: 0.15rem;">${les.title}</h4>
+              <p style="font-size: 0.75rem; color: var(--text-muted);">${les.estimated_minutes} min • reward: ${les.xp_reward} XP</p>
+            </div>
+            <span class="badge ${les.status === 'complete' ? 'badge-success' : 'badge-info'}">${statusText}</span>
+          `;
+          item.onclick = () => readLesson(les.slug);
+          grid.appendChild(item);
+        });
+      } catch (err) {
+        grid.innerHTML = '<p style="color: var(--color-red);">Failed to load lessons.</p>';
+      }
+    }
+
+    async function readLesson(lessonSlug) {
+      selectedLesson = lessonSlug;
+      document.getElementById('curriculumLessonsView').style.display = 'none';
+      
+      const readerView = document.getElementById('curriculumReaderView');
+      readerView.style.display = 'flex';
+
+      document.getElementById('lessonTitle').innerText = 'Loading...';
+      document.getElementById('lessonContentHtml').innerHTML = '<p>Fetching lesson details...</p>';
+      document.getElementById('lessonTopics').innerHTML = '';
+      
+      document.getElementById('lessonQuizCard').style.display = 'none';
+      document.getElementById('lessonCompleteDirectBtn').style.display = 'none';
+
+      try {
+        const res = await fetch(`/api/lessons/${lessonSlug}`, {
+          headers: { 'Authorization': `Bearer ${activeToken}` }
+        });
+        const data = await res.json();
+        const les = data.lesson;
+
+        document.getElementById('lessonTitle').innerText = les.title;
+        document.getElementById('lessonRewardVal').innerText = `+${les.xp_reward || 50} XP Reward`;
+
+        // Render Topics
+        const topics = document.getElementById('lessonTopics');
+        if (les.topics) {
+          les.topics.forEach(t => {
+            const span = document.createElement('span');
+            span.className = 'badge badge-info';
+            span.innerText = t;
+            topics.appendChild(span);
+          });
+        }
+
+        // Compile simple markdown blocks to HTML helper
+        function compileMarkdownToHtml(markdownText) {
+          if (!markdownText) return '';
+          const paragraphs = markdownText.split(/\n\n+/);
+          return paragraphs.map(p => {
+            const trimmed = p.trim();
+            if (!trimmed) return '';
+            
+            if (trimmed.startsWith('###')) {
+              return `<h4 style="font-size: 1.1rem; font-weight: 700; color: white; margin-top: 1.5rem; margin-bottom: 0.75rem;">${trimmed.replace(/^###\s*/, '')}</h4>`;
+            }
+            if (trimmed.startsWith('##')) {
+              return `<h3 style="font-size: 1.25rem; font-weight: 800; color: white; margin-top: 1.75rem; margin-bottom: 0.75rem;">${trimmed.replace(/^##\s*/, '')}</h3>`;
+            }
+            
+            let isBlockquote = false;
+            let content = trimmed;
+            if (trimmed.startsWith('>')) {
+              isBlockquote = true;
+              content = trimmed.replace(/^>\s*/, '');
+            }
+            
+            content = content
+              .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+              .replace(/\*(.*?)\*/g, '<em>$1</em>');
+              
+            if (content.includes('Mr. Finley:') || content.includes('Mr. Finley:')) {
+              return `
+                <div style="background: rgba(99, 102, 241, 0.08); border-left: 4px solid var(--color-primary); padding: 1rem; border-radius: 8px; margin: 1.25rem 0; font-style: italic;">
+                  <strong style="color: var(--color-primary); display: block; margin-bottom: 0.25rem; font-style: normal; font-size: 0.85rem;">👨‍🏫 MR. FINLEY'S INSIGHT</strong>
+                  <span style="color: var(--text-main); font-size: 0.9rem;">${content.replace(/^(> )?Mr\. Finley:\s*/i, '').replace(/^"|"$/g, '')}</span>
+                </div>
+              `;
+            }
+            
+            if (isBlockquote) {
+              return `
+                <blockquote style="border-left: 4px solid var(--color-accent); padding-left: 1rem; margin: 1rem 0; color: var(--text-muted); font-style: italic;">
+                  ${content}
+                </blockquote>
+              `;
+            }
+            
+            if (content.startsWith('-') || content.startsWith('*')) {
+              const items = content.split(/\n[*-]\s*/).map(item => {
+                const itemText = item.replace(/^[*-]\s*/, '').trim();
+                return `<li style="margin-bottom: 0.4rem; font-size: 0.95rem; color: var(--text-muted); line-height: 1.5;">${itemText}</li>`;
+              }).join('');
+              return `<ul style="margin: 0.75rem 0 0.75rem 1.5rem; list-style-type: disc;">${items}</ul>`;
+            }
+            
+            const withLineBreaks = content.replace(/\n/g, '<br>');
+            return `<p style="font-size: 0.95rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 1rem;">${withLineBreaks}</p>`;
+          }).join('');
+        }
+
+        let formatted = '';
+        if (les.content && typeof les.content === 'object') {
+          const c = les.content;
+          
+          if (c.introduction) {
+            formatted += `
+              <div class="lesson-intro" style="font-size: 1.05rem; line-height: 1.6; color: white; margin-bottom: 2rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border-panel);">
+                ${compileMarkdownToHtml(c.introduction)}
+              </div>
+            `;
+          }
+          
+          if (Array.isArray(c.key_concepts)) {
+            c.key_concepts.forEach((concept, idx) => {
+              formatted += `
+                <div class="concept-card" style="background: var(--bg-card); border: 1px solid var(--border-panel); border-radius: 16px; padding: 1.5rem; margin-bottom: 1.5rem;">
+                  <h3 style="font-size: 1.2rem; font-weight: 700; color: white; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.5rem;">
+                    <span style="color: var(--color-accent); font-weight: 800;">0${idx + 1}</span> ${concept.title}
+                  </h3>
+                  <div class="concept-body">
+                    ${compileMarkdownToHtml(concept.body || concept.explanation || '')}
+                  </div>
+                </div>
+              `;
+            });
+          }
+          
+          if (c.did_you_know) {
+            formatted += `
+              <div class="did-you-know-card" style="background: rgba(245, 158, 11, 0.06); border: 1px solid rgba(245, 158, 11, 0.2); border-radius: 16px; padding: 1.25rem; margin-bottom: 1.5rem; display: flex; gap: 1rem; align-items: flex-start;">
+                <span style="font-size: 1.5rem; line-height: 1;">💡</span>
+                <div>
+                  <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--color-yellow); margin-bottom: 0.35rem;">Did You Know?</h4>
+                  <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.5; margin: 0;">${c.did_you_know}</p>
+                </div>
+              </div>
+            `;
+          }
+          
+          if (c.finley_quote && (!c.key_concepts || !JSON.stringify(c.key_concepts).includes(c.finley_quote))) {
+            formatted += `
+              <div class="finley-quote-card" style="background: rgba(99, 102, 241, 0.08); border-left: 4px solid var(--color-primary); padding: 1.25rem; border-radius: 8px; margin-bottom: 1.5rem; font-style: italic;">
+                <strong style="color: var(--color-primary); display: block; margin-bottom: 0.25rem; font-style: normal; font-size: 0.85rem;">👨‍🏫 MR. FINLEY'S ADVICE</strong>
+                <span style="color: var(--text-main); font-size: 0.9rem;">"${c.finley_quote}"</span>
+              </div>
+            `;
+          }
+          
+          if (c.summary) {
+            formatted += `
+              <div class="lesson-summary-card" style="background: rgba(16, 185, 129, 0.06); border: 1px solid rgba(16, 185, 129, 0.2); border-radius: 16px; padding: 1.25rem; margin-bottom: 1.5rem;">
+                <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--color-green); margin-bottom: 0.35rem; display: flex; align-items: center; gap: 0.5rem;">
+                  <span>✔</span> Key Takeaway
+                </h4>
+                <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.5; margin: 0;">${c.summary}</p>
+              </div>
+            `;
+          }
+        } else {
+          formatted = compileMarkdownToHtml(les.content || '');
+        }
+        document.getElementById('lessonContentHtml').innerHTML = formatted;
+
+        // Check if there is a quiz
+        // Check quiz collection for this lesson slug
+        const quizRes = await fetch(`/api/quizzes/${lessonSlug}`, {
+          headers: { 'Authorization': `Bearer ${activeToken}` }
+        });
+        
+        if (quizRes.ok) {
+          const quizData = await quizRes.json();
+          activeQuizData = quizData;
+          renderLessonQuiz(quizData);
+          document.getElementById('lessonQuizCard').style.display = 'block';
+        } else {
+          activeQuizData = null;
+          document.getElementById('lessonCompleteDirectBtn').style.display = 'block';
+        }
+      } catch (err) {
+        document.getElementById('lessonContentHtml').innerHTML = '<p style="color: var(--color-red);">Failed to load lesson contents.</p>';
+      }
+    }
+
+    function renderLessonQuiz(quiz) {
+      const container = document.getElementById('quizQuestionsContainer');
+      container.innerHTML = '';
+      document.getElementById('quizFeedbackBox').style.display = 'none';
+
+      quiz.questions.forEach((q, qIndex) => {
+        const qCard = document.createElement('div');
+        qCard.className = 'quiz-question-card';
+        
+        const qTitle = document.createElement('h4');
+        qTitle.style.fontSize = '0.9rem';
+        qTitle.style.marginBottom = '0.75rem';
+        qTitle.innerText = `${qIndex + 1}. ${q.question}`;
+        qCard.appendChild(qTitle);
+
+        const optionsBox = document.createElement('div');
+        optionsBox.className = 'option-list';
+        
+        q.options.forEach((opt, optIndex) => {
+          const btn = document.createElement('div');
+          btn.className = 'option-item';
+          btn.dataset.questionId = q.id;
+          btn.dataset.index = optIndex;
+          btn.innerText = opt;
+          btn.onclick = () => {
+            // Unselect others for this question
+            optionsBox.querySelectorAll('.option-item').forEach(el => el.classList.remove('selected'));
+            btn.classList.add('selected');
+          };
+          optionsBox.appendChild(btn);
+        });
+
+        qCard.appendChild(optionsBox);
+        container.appendChild(qCard);
+      });
+    }
+
+    async function submitLessonQuiz() {
+      if (!activeQuizData) return;
+      
+      const answers = [];
+      let missing = false;
+
+      // Extract choices
+      const cards = document.querySelectorAll('.quiz-question-card');
+      cards.forEach(card => {
+        const selected = card.querySelector('.option-item.selected');
+        if (!selected) {
+          missing = true;
+          return;
+        }
+        answers.push({
+          question_id: selected.dataset.questionId,
+          selected_index: parseInt(selected.dataset.index)
+        });
+      });
+
+      if (missing) {
+        alert('Please answer all questions before submitting.');
+        return;
+      }
+
+      const feedback = document.getElementById('quizFeedbackBox');
+      feedback.style.display = 'block';
+      feedback.innerText = 'Submitting answers to server...';
+      feedback.style.background = 'rgba(255,255,255,0.05)';
+      feedback.style.color = 'white';
+
+      try {
+        const res = await fetch(`/api/quizzes/${selectedLesson}/submit`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${activeToken}`
+          },
+          body: JSON.stringify({ answers })
+        });
+
+        const data = await res.json();
+        
+        if (res.ok) {
+          // Highlight correct/incorrect options in the UI
+          activeQuizData.questions.forEach(q => {
+            const userAnswer = answers.find(a => a.question_id === q.id);
+            const breakdownItem = data.breakdown.find(b => b.question_id === q.id);
+            
+            const options = document.querySelectorAll(`.option-item[data-question-id="${q.id}"]`);
+            options.forEach(opt => {
+              const idx = parseInt(opt.dataset.index);
+              opt.onclick = null; // Disable future clicking
+              opt.classList.remove('selected');
+              
+              if (idx === breakdownItem.correct_index) {
+                opt.classList.add('correct');
+              } else if (userAnswer && idx === userAnswer.selected_index && !breakdownItem.correct) {
+                opt.classList.add('incorrect');
+              }
+            });
+          });
+
+          // Display feedback details
+          if (data.passed) {
+            feedback.style.background = 'rgba(16, 185, 129, 0.15)';
+            feedback.style.color = 'var(--color-green)';
+            feedback.innerHTML = `<strong>Passed!</strong> Score: ${data.score}% • Earned: +${data.xp_earned} XP. You can now complete the lesson!`;
+            
+            // Auto complete lesson record on successful pass
+            await markLessonCompleteDirect(false);
+          } else {
+            feedback.style.background = 'rgba(239, 68, 68, 0.15)';
+            feedback.style.color = 'var(--color-red)';
+            feedback.innerHTML = `<strong>Failed!</strong> Score: ${data.score}% (Requires 80%+ to pass). Try again!`;
+          }
+        } else {
+          feedback.style.background = 'rgba(239, 68, 68, 0.15)';
+          feedback.style.color = 'var(--color-red)';
+          feedback.innerText = data.error || 'Failed to submit quiz.';
+        }
+      } catch (err) {
+        feedback.innerText = 'Network error.';
+      }
+    }
+
+    async function markLessonCompleteDirect(reloadUser = true) {
+      try {
+        const res = await fetch(`/api/lessons/${selectedLesson}/complete`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${activeToken}` }
+        });
+        const data = await res.json();
+
+        if (res.ok) {
+          await loadUserProgressMetrics();
+
+          if (reloadUser) {
+            if (data.level_advanced && data.new_level) {
+              // 🎉 Level unlocked — go back to the level select screen
+              showToast(`🎉 Level Up! You've unlocked ${data.new_level.charAt(0).toUpperCase() + data.new_level.slice(1)}! +${data.xp_awarded} XP`, 'success');
+              setTimeout(() => backToLevels(), 1500);
+            } else if (data.module_complete) {
+              showToast(`✅ Module Complete! +${data.xp_awarded} XP — Moving to next module`, 'success');
+              backToLessons();
+            } else {
+              showToast(`Lesson Completed! +${data.xp_awarded} XP`, 'success');
+              backToLessons();
+            }
+          } else {
+            backToLessons();
+          }
+        } else {
+          showToast('Failed to complete lesson: ' + (data.error || 'Server error.'), 'error');
+        }
+      } catch (err) {
+        showToast('Network error completing lesson.', 'error');
+      }
+    }
+
+    function backToLevels() {
+      loadLevels();
+    }
+    function backToModules() {
+      loadModules(selectedLevel, selectedLevel.toUpperCase());
+    }
+    function backToLessons() {
+      loadLessons(selectedModule, selectedModule.replace(/-/g, ' ').toUpperCase());
+    }
+
+    // --- MR. FINLEY CHATBOT CONTROLLER ---
+    function fillChatPrompt(prompt) {
+      document.getElementById('chatInput').value = prompt;
+    }
+
+    async function sendChatMessage() {
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text) return;
+
+      input.value = '';
+      appendChatBubble('user', text);
+
+      // Reset observer panel status
+      document.getElementById('obsStatus').innerText = 'EXECUTING';
+      document.getElementById('obsStatus').className = 'metric-value glow-yellow';
+      document.getElementById('obsModel').innerText = '-';
+      document.getElementById('obsGate').innerText = 'PROCESSING';
+      document.getElementById('obsGate').className = 'metric-value';
+      document.getElementById('obsLatency').innerText = '0 ms';
+      document.getElementById('obsPiiAlertStep').style.display = 'none';
+      document.getElementById('obsGuardrailAlertStep').style.display = 'none';
+
+      const lang = document.getElementById('chatLanguage').value;
+      const session_id = 'session-web-client-' + Math.random().toString(36).substring(2, 10);
+
+      try {
+        const startTime = Date.now();
+        
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${activeToken}`
+          },
+          body: JSON.stringify({ message: text, session_id, language: lang })
+        });
+
+        const latency = Date.now() - startTime;
+        const data = await res.json();
+
+        if (res.ok) {
+          appendChatBubble('assistant', data.response, data.blocked);
+
+          // Update Observer details
+          document.getElementById('obsStatus').innerText = 'COMPLETED';
+          document.getElementById('obsStatus').className = 'metric-value glow-green';
+          document.getElementById('obsLatency').innerText = `${data.metadata?.latency_ms || latency} ms`;
+          
+          if (data.metadata) {
+            document.getElementById('obsModel').innerText = data.metadata.model_used.toUpperCase();
+            document.getElementById('obsCleanedPrompt').innerText = data.metadata.cleaned_input || '-';
+
+            // Show PII Scrubbing Alert if needed
+            if (data.metadata.pii_detected) {
+              document.getElementById('obsPiiAlertStep').style.display = 'block';
+              document.getElementById('obsPiiFields').innerText = data.metadata.pii_detections.join(', ');
+            }
+
+            // Show Compliance Ingress block alerts
+            if (data.blocked || data.metadata.intent === 'blocked') {
+              document.getElementById('obsGate').innerText = 'BLOCKED';
+              document.getElementById('obsGate').className = 'metric-value glow-yellow';
+              document.getElementById('obsGuardrailAlertStep').style.display = 'block';
+              document.getElementById('obsBlockedRules').innerText = 'Adversarial intent or prohibited recommendations matched rules.';
+            } else {
+              document.getElementById('obsGate').innerText = 'SECURE';
+              document.getElementById('obsGate').className = 'metric-value glow-green';
+            }
+          }
+        } else {
+          appendChatBubble('assistant', data.error || 'Server responded with execution failure.', true);
+          document.getElementById('obsStatus').innerText = 'ERROR';
+          document.getElementById('obsStatus').className = 'metric-value glow-yellow';
+        }
+      } catch (err) {
+        appendChatBubble('assistant', 'Network Error: Failed to contact Mr. Finley API.', true);
+      }
+    }
+
+    function appendChatBubble(role, content, isBlocked = false) {
+      const history = document.getElementById('chatHistory');
+      const row = document.createElement('div');
+      row.className = `message-row ${role === 'user' ? 'user' : (isBlocked ? 'system-block' : 'assistant')}`;
+      
+      const bubble = document.createElement('div');
+      bubble.className = 'message-bubble';
+      bubble.innerText = content;
+      
+      row.appendChild(bubble);
+      history.appendChild(row);
+      history.scrollTop = history.scrollHeight;
+    }
+
+    // --- DAILY CHALLENGE CONTROLLER ---
+    async function loadDailyChallenge() {
+      const unloaded = document.getElementById('challengeUnloaded');
+      const loaded = document.getElementById('challengeLoaded');
+      const completed = document.getElementById('challengeCompletedView');
+
+      unloaded.style.display = 'block';
+      loaded.style.display = 'none';
+      completed.style.display = 'none';
+
+      try {
+        const res = await fetch('/api/daily-challenge', {
+          headers: { 'Authorization': `Bearer ${activeToken}` }
+        });
+        const data = await res.json();
+
+        if (data.no_challenge) {
+          unloaded.style.display = 'block';
+          unloaded.querySelector('p').innerText = data.message;
+        } else if (data.already_completed) {
+          unloaded.style.display = 'none';
+          completed.style.display = 'block';
+        } else {
+          unloaded.style.display = 'none';
+          loaded.style.display = 'flex';
+          activeDailyChallenge = data;
+
+          document.getElementById('challengeQuestionText').innerText = data.question;
+          
+          const optionsBox = document.getElementById('challengeOptionsContainer');
+          optionsBox.innerHTML = '';
+          
+          data.options.forEach((opt, idx) => {
+            const div = document.createElement('div');
+            div.className = 'option-item';
+            div.dataset.index = idx;
+            div.innerText = opt;
+            div.onclick = () => {
+              optionsBox.querySelectorAll('.option-item').forEach(el => el.classList.remove('selected'));
+              div.classList.add('selected');
+            };
+            optionsBox.appendChild(div);
+          });
+
+          document.getElementById('challengeSubmitBtn').disabled = false;
+          document.getElementById('challengeSubmitBtn').style.opacity = '1';
+          document.getElementById('challengeFeedback').style.display = 'none';
+        }
+      } catch (err) {
+        console.error('Error loading daily challenge:', err);
+      }
+    }
+
+    async function submitDailyChallenge() {
+      const selected = document.querySelector('#challengeOptionsContainer .option-item.selected');
+      if (!selected) {
+        alert('Please choose an answer first.');
+        return;
+      }
+
+      const answer_index = parseInt(selected.dataset.index);
+      const submitBtn = document.getElementById('challengeSubmitBtn');
+      submitBtn.disabled = true;
+      submitBtn.style.opacity = '0.5';
+
+      const feedback = document.getElementById('challengeFeedback');
+      feedback.style.display = 'block';
+      feedback.innerText = 'Grading challenge...';
+      feedback.style.background = 'rgba(255,255,255,0.05)';
+      feedback.style.color = 'white';
+
+      try {
+        const res = await fetch('/api/daily-challenge/complete', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${activeToken}`
+          },
+          body: JSON.stringify({ answer_index })
+        });
+
+        const data = await res.json();
+        if (res.ok) {
+          // Highlight
+          document.querySelectorAll('#challengeOptionsContainer .option-item').forEach(opt => {
+            const idx = parseInt(opt.dataset.index);
+            opt.onclick = null;
+            if (idx === data.correct_index) {
+              opt.classList.add('correct');
+            } else if (idx === answer_index && !data.correct) {
+              opt.classList.add('incorrect');
+            }
+          });
+
+          // Show feedback details
+          if (data.correct) {
+            feedback.style.background = 'rgba(16, 185, 129, 0.15)';
+            feedback.style.color = 'var(--color-green)';
+            feedback.innerHTML = `<strong>Correct!</strong> +${data.xp_earned} XP earned. Streak saved!<br><span style="font-size: 0.8rem; margin-top: 0.25rem; display: block; opacity: 0.9;">${data.explanation}</span>`;
+          } else {
+            feedback.style.background = 'rgba(239, 68, 68, 0.15)';
+            feedback.style.color = 'var(--color-red)';
+            feedback.innerHTML = `<strong>Incorrect!</strong> +10 XP awarded. Streak saved!<br><span style="font-size: 0.8rem; margin-top: 0.25rem; display: block; opacity: 0.9;">${data.explanation}</span>`;
+          }
+
+          // Reload Header stats
+          await loadUserProgressMetrics();
+        } else {
+          feedback.innerText = data.error || 'Failed to submit answer.';
+        }
+      } catch (err) {
+        feedback.innerText = 'Network error.';
+      }
+    }
+
+    // --- PAPER TRADING SIMULATOR CONTROLLER ---
+    async function loadSimulatorAccount() {
+      try {
+        // Fetch User Profile
+        const res = await fetch('/api/simulator/user/profile', {
+          headers: { 'Authorization': `Bearer mock_simulator_${currentUser.username}` }
+        });
+        const data = await res.json();
+        
+        activeSimulatorAccountNo = data.profile.account.account_number;
+        document.getElementById('simAccountNo').innerText = activeSimulatorAccountNo;
+
+        // Fetch Balances and positions
+        await refreshSimulatorValuation();
+      } catch (err) {
+        console.error('Failed to load simulator context:', err);
+      }
+    }
+
+    async function refreshSimulatorValuation() {
+      if (!activeSimulatorAccountNo) return;
+      try {
+        const balRes = await fetch(`/api/simulator/accounts/${activeSimulatorAccountNo}/balances`, {
+          headers: { 'Authorization': `Bearer mock_simulator_${currentUser.username}` }
+        });
+        const balData = await balRes.json();
+        
+        const cashVal = balData.balances.cash.cash_available;
+        document.getElementById('simCashVal').innerText = '$' + cashVal.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+        // Positions
+        const posRes = await fetch(`/api/simulator/accounts/${activeSimulatorAccountNo}/positions`, {
+          headers: { 'Authorization': `Bearer mock_simulator_${currentUser.username}` }
+        });
+        const posData = await posRes.json();
+        
+        const list = document.getElementById('simPositionsList');
+        list.innerHTML = '';
+
+        const positions = posData.positions && posData.positions.position ? 
+          (Array.isArray(posData.positions.position) ? posData.positions.position : [posData.positions.position]) : [];
+
+        if (positions.length === 0) {
+          list.innerHTML = '<p style="font-size: 0.8rem; color: var(--text-muted); text-align: center; padding: 1rem 0;">No active stock positions held.</p>';
+        } else {
+          positions.forEach(pos => {
+            const div = document.createElement('div');
+            div.style.display = 'flex';
+            div.style.justify = 'space-between';
+            div.style.background = 'rgba(255,255,255,0.02)';
+            div.style.border = '1px solid var(--border-panel)';
+            div.style.padding = '0.5rem 0.75rem';
+            div.style.borderRadius = '8px';
+            div.style.fontSize = '0.8rem';
+            
+            div.innerHTML = `
+              <div>
+                <strong style="color: var(--color-primary);">${pos.symbol}</strong>
+                <span style="color: var(--text-muted); font-size: 0.7rem; margin-left: 0.5rem;">Qty: ${pos.quantity}</span>
+              </div>
+              <div style="text-align: right;">
+                <div style="font-weight: 600; color: white;">Cost: $${pos.cost_basis.toFixed(2)}</div>
+                <div style="font-size: 0.65rem; color: var(--text-muted);">Total: $${(pos.cost_basis * pos.quantity).toFixed(2)}</div>
+              </div>
+            `;
+            list.appendChild(div);
+          });
+        }
+      } catch (err) {
+        console.error('Error refreshing simulator data:', err);
+      }
+    }
+
+    async function executeSimulatorTrade() {
+      const feedback = document.getElementById('simFeedback');
+      feedback.style.display = 'block';
+      feedback.innerText = 'Routing order to mock broker...';
+      feedback.style.background = 'rgba(255,255,255,0.05)';
+      feedback.style.color = 'white';
+
+      const symbol = document.getElementById('simSymbol').value;
+      const side = document.getElementById('simSide').value;
+      const qty = document.getElementById('simQty').value;
+
+      try {
+        const formData = new URLSearchParams();
+        formData.append('class', 'equity');
+        formData.append('symbol', symbol);
+        formData.append('side', side);
+        formData.append('quantity', qty);
+        formData.append('type', 'market');
+        formData.append('duration', 'day');
+
+        const res = await fetch(`/api/simulator/accounts/${activeSimulatorAccountNo}/orders`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'Authorization': `Bearer mock_simulator_${currentUser.username}`
+          },
+          body: formData.toString()
+        });
+
+        const data = await res.json();
+        
+        if (res.ok) {
+          feedback.style.background = 'rgba(16, 185, 129, 0.15)';
+          feedback.style.color = 'var(--color-green)';
+          feedback.innerText = `Success! Order ID: ${data.order.id} executed successfully.`;
+          
+          await refreshSimulatorValuation();
+        } else {
+          feedback.style.background = 'rgba(239, 68, 68, 0.15)';
+          feedback.style.color = 'var(--color-red)';
+          feedback.innerText = `Rejected: ${data.error || 'Insufficient funds or inventory constraint.'}`;
+        }
+      } catch (err) {
+        feedback.innerText = 'Transaction error.';
+      }
+    }
+
+    // --- LEADERBOARD CONTROLLER ---
+    async function loadLeaderboard() {
+      const tableBody = document.querySelector('#leaderboardTable tbody');
+      tableBody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 2rem 0;">Retrieving standigs...</td></tr>';
+
+      try {
+        const res = await fetch('/api/leaderboard', {
+          headers: { 'Authorization': `Bearer ${activeToken}` }
+        });
+        const data = await res.json();
+        
+        tableBody.innerHTML = '';
+        data.leaderboard.forEach((user, idx) => {
+          const tr = document.createElement('tr');
+          const isCurrentUser = user.username === currentUser.username;
+          
+          if (isCurrentUser) {
+            tr.style.background = 'rgba(99, 102, 241, 0.08)';
+            tr.style.fontWeight = '600';
+          }
+
+          // Badges formatting
+          const badgeHtml = user.badges && user.badges.length > 0 ? 
+            user.badges.map(b => `<span class="badge badge-info" style="font-size: 0.6rem; padding: 0.1rem 0.3rem; margin-right: 0.2rem;">${b.replace(/-streak/g, '')}</span>`).join('') :
+            '<span class="badge badge-secondary" style="font-size: 0.6rem; padding: 0.1rem 0.3rem;">NONE</span>';
+
+          tr.innerHTML = `
+            <td><strong>#${idx + 1}</strong></td>
+            <td>${user.username} ${isCurrentUser ? '<span style="font-size: 0.75rem; color: var(--color-primary); margin-left: 0.4rem;">(You)</span>' : ''}</td>
+            <td style="font-family: var(--font-mono); font-weight: 700; color: var(--color-accent);">${user.xp.toLocaleString()} XP</td>
+            <td style="font-family: var(--font-mono); color: #fb923c;">⚡ ${user.streak || 0}</td>
+            <td>${badgeHtml}</td>
+            <td><span class="badge ${user.current_level === 'Beginner' ? 'badge-info' : 'badge-success'}">${user.current_level}</span></td>
+          `;
+          tableBody.appendChild(tr);
+        });
+      } catch (err) {
+        tableBody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--color-red); padding: 2rem 0;">Failed to load leaderboard database.</td></tr>';
+      }
+    }
+  </script>
+</body>
+</html>

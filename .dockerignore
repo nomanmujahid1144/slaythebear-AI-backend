@@ -1,0 +1,36 @@
+# Dependencies (reinstalled inside the image)
+node_modules
+npm-debug.log*
+
+# Secrets & local env — never bake into the image
+.env
+.env.*
+!env.template
+
+# Version control & CI
+.git
+.gitignore
+.github
+
+# Build output (rebuilt in the builder stage)
+dist
+build
+coverage
+
+# Tests & local tooling
+tests
+**/*.test.ts
+**/*.spec.ts
+.nyc_output
+eslint.config.js
+jest.config.js
+
+# Editor / OS noise
+.vscode
+.idea
+.DS_Store
+
+# Local data & generated assets
+browser_data
+logs
+*.log

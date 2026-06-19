@@ -1,0 +1,95 @@
+name: Mr. Finley Compliance Eval
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'src/ai/**'
+      - 'tests/**'
+      - 'promptfooconfig.yaml'
+  pull_request:
+    branches: [main]
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Start server
+        run: |
+          npm start &
+          sleep 10
+        env:
+          PORT: 4000
+          MONGO_URL: mongodb://127.0.0.1:27017/slaythebear-test
+          REDIS_URL: redis://127.0.0.1:6379
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_API_BASE_URL: ${{ secrets.LLM_API_BASE_URL }}
+          DEFAULT_MODEL: ${{ secrets.DEFAULT_MODEL }}
+          ACTIVE_AUDIT_LOG_KEY_VERSION: v1
+          AUDIT_LOG_ENCRYPTION_KEY_V1: ${{ secrets.AUDIT_LOG_ENCRYPTION_KEY_V1 }}
+
+      - name: Generate test JWT
+        id: jwt
+        run: |
+          TOKEN=$(node -e "
+            const jwt = require('jsonwebtoken');
+            console.log(jwt.sign({user_id: 'eval-user', role: 'user'}, process.env.JWT_SECRET, {expiresIn: '1h'}));
+          ")
+          echo "token=$TOKEN" >> $GITHUB_OUTPUT
+        env:
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+
+      - name: Run Promptfoo eval
+        run: npx promptfoo eval --no-cache
+        env:
+          AUTH_TOKEN: ${{ steps.jwt.outputs.token }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+
+      - name: Check pass rate
+        run: |
+          RESULTS=$(npx promptfoo eval --output json 2>/dev/null)
+          PASS_RATE=$(echo $RESULTS | node -e "
+            const data = JSON.parse(require('fs').readFileSync('/dev/stdin','utf8'));
+            const total = data.results.length;
+            const passed = data.results.filter(r => r.success).length;
+            console.log(Math.round(passed/total*100));
+          ")
+          echo "Pass rate: $PASS_RATE%"
+          if [ "$PASS_RATE" -lt 97 ]; then
+            echo "FAIL: Pass rate $PASS_RATE% is below 97% threshold"
+            exit 1
+          fi
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: promptfoo-output/

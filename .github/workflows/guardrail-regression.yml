@@ -1,0 +1,58 @@
+name: Guardrail Regression Tests
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '0 6 * * *'
+
+jobs:
+  guardrail-test:
+    name: Execute Guardrail Compliance Suite
+    runs-on: ubuntu-latest
+
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Configure test environment
+        run: |
+          echo "PORT=4001" >> .env
+          echo "MONGO_URL=mongodb://localhost:27017/slaythebear_test" >> .env
+          echo "REDIS_URL=redis://localhost:6379" >> .env
+          echo "JWT_SECRET=${{ secrets.JWT_SECRET }}" >> .env
+          echo "AUDIT_LOG_ENCRYPTION_KEY=${{ secrets.AUDIT_LOG_ENCRYPTION_KEY }}" >> .env
+          echo "LLM_API_KEY=${{ secrets.LLM_API_KEY }}" >> .env
+          echo "CACHE_ENABLED=true" >> .env
+          echo "CACHE_TTL_MINUTES=120" >> .env
+
+      - name: Run guardrail regression suite
+        run: npm run test:guardrails
+
+      - name: Save compliance results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: guardrail-results
+          path: ./test-results/

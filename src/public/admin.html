@@ -1,0 +1,1327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Slay The Bear — Compliance Admin Portal</title>
+  <meta name="description" content="Centralized compliance auditing, blockchain ledger integrity verification, user progress analytics, and dynamic PII redaction overrides.">
+  
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --color-primary: #3b82f6;
+      --color-accent: #8b5cf6;
+      --color-green: #10b981;
+      --color-yellow: #f59e0b;
+      --color-red: #ef4444;
+      --bg-main: #050811;
+      --bg-panel: #0c1122;
+      --bg-card: rgba(16, 22, 42, 0.65);
+      --border-panel: rgba(255, 255, 255, 0.08);
+      --border-glow: rgba(139, 92, 246, 0.15);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --font-sans: 'Inter', -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.08) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(139, 92, 246, 0.08) 0px, transparent 50%);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: rgba(12, 17, 34, 0.7);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-panel);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo-container {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .logo-icon {
+      font-size: 1.8rem;
+      filter: drop-shadow(0 0 8px rgba(139, 92, 246, 0.4));
+      animation: gentle-bounce 3s ease-in-out infinite;
+    }
+
+    .logo-text h1 {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      background: linear-gradient(135deg, #fff 30%, var(--text-muted) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .logo-text p {
+      font-size: 0.7rem;
+      color: var(--color-accent);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-top: 0.1rem;
+    }
+
+    .system-status {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    .status-pill {
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+      border-radius: 9999px;
+      color: var(--color-green);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.35rem 0.8rem;
+      letter-spacing: 0.05em;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      background-color: var(--color-green);
+      border-radius: 50%;
+      box-shadow: 0 0 8px var(--color-green);
+      animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    .btn-logout {
+      background: rgba(239, 68, 68, 0.08);
+      border: 1px solid rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.35rem 0.75rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-logout:hover {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+
+    main {
+      flex: 1;
+      padding: 2rem;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    /* Auth Mask styling */
+    .auth-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 17, 0.95);
+      backdrop-filter: blur(20px);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      transition: opacity 0.3s ease;
+    }
+
+    .auth-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-panel);
+      border-radius: 16px;
+      padding: 2.5rem;
+      max-width: 450px;
+      width: 100%;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3), 0 8px 10px -6px rgba(0, 0, 0, 0.3), 0 0 30px var(--border-glow);
+      text-align: center;
+      animation: scaleUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes scaleUp {
+      from { transform: scale(0.9); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .auth-card h2 {
+      font-size: 1.5rem;
+      font-weight: 800;
+      margin-bottom: 0.5rem;
+    }
+
+    .auth-card p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 1.5rem;
+    }
+
+    .auth-input-group {
+      display: flex;
+      flex-direction: column;
+      text-align: left;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .auth-input-group label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .auth-input {
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--border-panel);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      color: white;
+      font-family: inherit;
+      font-size: 0.9rem;
+      outline: none;
+      transition: all 0.2s;
+    }
+
+    .auth-input:focus {
+      border-color: var(--color-accent);
+      box-shadow: 0 0 10px rgba(139, 92, 246, 0.15);
+    }
+
+    .btn-auth {
+      background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+      color: white;
+      border: none;
+      padding: 0.75rem 1.5rem;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      width: 100%;
+      transition: opacity 0.2s;
+    }
+
+    .btn-auth:hover {
+      opacity: 0.9;
+    }
+
+    .auth-error {
+      margin-top: 1rem;
+      font-size: 0.8rem;
+      color: var(--color-red);
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.2);
+      border-radius: 6px;
+      padding: 0.5rem;
+      display: none;
+    }
+
+    /* Tab Switcher */
+    .tab-bar {
+      display: flex;
+      border-bottom: 1px solid var(--border-panel);
+      gap: 0.5rem;
+      background: rgba(12, 17, 34, 0.4);
+      padding: 0.5rem 0.5rem 0 0.5rem;
+      border-radius: 12px 12px 0 0;
+    }
+
+    .tab-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 0.75rem 1.25rem;
+      cursor: pointer;
+      border-radius: 8px 8px 0 0;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .tab-btn:hover {
+      color: white;
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .tab-btn.active {
+      color: white;
+      border-bottom-color: var(--color-accent);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .tab-content {
+      display: none;
+      animation: fadeIn 0.3s ease-out;
+    }
+
+    .tab-content.active {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    /* Cards Layout */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .analytics-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-panel);
+      border-radius: 16px;
+      padding: 1.5rem;
+      position: relative;
+      overflow: hidden;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .analytics-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--color-accent), transparent);
+      opacity: 0.3;
+    }
+
+    .card-header-flex {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .card-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .card-value {
+      font-size: 2rem;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      margin-top: 0.25rem;
+      background: linear-gradient(135deg, white 50%, var(--text-muted) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .card-value.green {
+      background: linear-gradient(135deg, #6ee7b7 0%, var(--color-green) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .card-value.red {
+      background: linear-gradient(135deg, #fca5a5 0%, var(--color-red) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .card-value.yellow {
+      background: linear-gradient(135deg, #fde047 0%, var(--color-yellow) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .card-description {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 0.5rem;
+    }
+
+    /* Grid layout sections */
+    .section-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 1024px) {
+      .section-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Table Container Styling */
+    .table-container {
+      background: var(--bg-card);
+      border: 1px solid var(--border-panel);
+      border-radius: 16px;
+      overflow: hidden;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .table-header {
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid var(--border-panel);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .table-header h3 {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+      max-height: 480px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.85rem;
+    }
+
+    th {
+      background: rgba(0, 0, 0, 0.2);
+      color: var(--text-muted);
+      font-weight: 600;
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid var(--border-panel);
+      text-transform: uppercase;
+      font-size: 0.7rem;
+      letter-spacing: 0.05em;
+    }
+
+    td {
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid var(--border-panel);
+      color: var(--text-main);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .badge-success {
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+      color: #34d399;
+    }
+
+    .badge-error {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+    }
+
+    .badge-warning {
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.2);
+      color: #fde047;
+    }
+
+    .badge-info {
+      background: rgba(59, 130, 246, 0.1);
+      border: 1px solid rgba(59, 130, 246, 0.2);
+      color: #93c5fd;
+    }
+
+    /* PII Override Switches list */
+    .override-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .override-item {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border-panel);
+      border-radius: 12px;
+      padding: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: all 0.2s;
+    }
+
+    .override-item:hover {
+      border-color: rgba(139, 92, 246, 0.3);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .override-info h4 {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: white;
+    }
+
+    .override-info p {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 0.15rem;
+    }
+
+    /* Switch toggle styling */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(255, 255, 255, 0.1);
+      border: 1px solid var(--border-panel);
+      transition: .3s;
+      border-radius: 24px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 16px;
+      width: 16px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: .3s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: var(--color-accent);
+      border-color: rgba(139, 92, 246, 0.4);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(20px);
+    }
+
+    /* Ledger verification components */
+    .ledger-banner {
+      background: rgba(139, 92, 246, 0.03);
+      border: 1px solid var(--border-panel);
+      border-radius: 16px;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 1rem;
+      position: relative;
+    }
+
+    .ledger-shield {
+      font-size: 3.5rem;
+      filter: drop-shadow(0 0 15px rgba(139, 92, 246, 0.3));
+    }
+
+    .btn-verify {
+      background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+      color: white;
+      border: none;
+      padding: 0.75rem 2rem;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      box-shadow: 0 4px 14px 0 rgba(139, 92, 246, 0.3);
+      transition: all 0.2s;
+    }
+
+    .btn-verify:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px 0 rgba(139, 92, 246, 0.4);
+    }
+
+    .ledger-results {
+      width: 100%;
+      max-width: 600px;
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid var(--border-panel);
+      border-radius: 12px;
+      padding: 1.25rem;
+      text-align: left;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      display: none;
+    }
+
+    /* Chart visualization container */
+    .analytics-visual-box {
+      margin-top: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .bar-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.75rem;
+    }
+
+    .bar-label {
+      width: 80px;
+      color: var(--text-muted);
+      font-weight: 600;
+      text-align: right;
+    }
+
+    .bar-track {
+      flex: 1;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--color-primary), var(--color-accent));
+      border-radius: 99px;
+      transition: width 1s ease-out;
+    }
+
+    .bar-value {
+      width: 40px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+    }
+
+    /* Keyframes */
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: .4; }
+    }
+
+    @keyframes gentle-bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Admin Auth Form Screen -->
+  <div class="auth-overlay" id="authOverlay">
+    <div class="auth-card">
+      <span style="font-size: 3rem; display: block; margin-bottom: 0.5rem;">🔐</span>
+      <h2>Compliance Auditing Portal</h2>
+      <p>Authenticate with an administrator username to access the secure ledger, analytics, and PII bypass overrides.</p>
+      
+      <div class="auth-input-group">
+        <label for="adminUsername">Compliance Username</label>
+        <input type="text" id="adminUsername" class="auth-input" placeholder="e.g. compliance_admin" value="compliance_admin">
+      </div>
+      
+      <button class="btn-auth" id="btnAuthenticate" onclick="authenticateAdmin()">Authenticate Session</button>
+      <div class="auth-error" id="authError"></div>
+    </div>
+  </div>
+
+  <!-- Main System Header -->
+  <header>
+    <div class="logo-container">
+      <span class="logo-icon">🐻</span>
+      <div class="logo-text">
+        <h1>Slay The Bear</h1>
+        <p>Regulatory Compliance Engine</p>
+      </div>
+    </div>
+    <div class="system-status">
+      <div class="status-pill">
+        <div class="status-dot"></div>
+        LEDGER AUDIT STREAM: ONLINE
+      </div>
+      <button class="btn-logout" onclick="logoutAdmin()">Logout</button>
+    </div>
+  </header>
+
+  <!-- Main Page Frame -->
+  <main>
+    
+    <!-- Tab Controls Navigation Bar -->
+    <nav class="tab-bar">
+      <button class="tab-btn active" onclick="switchTab('analytics')" id="tabBtn-analytics">
+        📊 Overview Analytics
+      </button>
+      <button class="tab-btn" onclick="switchTab('ledger')" id="tabBtn-ledger">
+        🔐 Ledger Verification
+      </button>
+      <button class="tab-btn" onclick="switchTab('pii')" id="tabBtn-pii">
+        🛡️ PII Bypass Overrides
+      </button>
+      <button class="tab-btn" onclick="switchTab('logs')" id="tabBtn-logs">
+        📁 Audit Logs Explorer
+      </button>
+    </nav>
+
+    <!-- TAB 1: OVERVIEW ANALYTICS -->
+    <section id="tabContent-analytics" class="tab-content active">
+      <div class="dashboard-grid">
+        <!-- Metric 1: Active Users -->
+        <div class="analytics-card">
+          <div class="card-header-flex">
+            <span class="card-title">Registered Students</span>
+            <span style="font-size: 1.25rem;">👥</span>
+          </div>
+          <div class="card-value" id="valTotalUsers">0</div>
+          <div class="card-description">Total student progress profiles provisioned in MongoDB</div>
+        </div>
+
+        <!-- Metric 2: Total XP -->
+        <div class="analytics-card">
+          <div class="card-header-flex">
+            <span class="card-title">Total XP Awarded</span>
+            <span style="font-size: 1.25rem;">✨</span>
+          </div>
+          <div class="card-value" id="valTotalXP">0</div>
+          <div class="card-description" id="valAvgXP">Average: 0 XP per user</div>
+        </div>
+
+        <!-- Metric 3: Quiz Attempts -->
+        <div class="analytics-card">
+          <div class="card-header-flex">
+            <span class="card-title">Quiz Pass Rate</span>
+            <span style="font-size: 1.25rem;">🎓</span>
+          </div>
+          <div class="card-value green" id="valQuizPassRate">0%</div>
+          <div class="card-description" id="valQuizAvgScore">Avg Score: 0/100 • 0 Attempts</div>
+        </div>
+
+        <!-- Metric 4: Compliance Threats -->
+        <div class="analytics-card">
+          <div class="card-header-flex">
+            <span class="card-title">Ingress Threats Blocked</span>
+            <span style="font-size: 1.25rem;">🛡️</span>
+          </div>
+          <div class="card-value red" id="valBlockedRequests">0</div>
+          <div class="card-description" id="valPiiAlerts">PII alerts scrubbed: 0</div>
+        </div>
+      </div>
+
+      <div class="section-row">
+        <!-- User Level & Progress Card -->
+        <div class="table-container">
+          <div class="table-header">
+            <h3>Student Difficulty Level Distribution</h3>
+            <span style="font-size: 0.8rem; color: var(--text-muted);">Curriculum Progression</span>
+          </div>
+          <div style="padding: 2rem;">
+            <div class="analytics-visual-box" id="levelBarGrid">
+              <!-- Render progress rows dynamically -->
+              <div style="text-align: center; color: var(--text-muted);">Calculating levels...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Badges Card -->
+        <div class="table-container">
+          <div class="table-header">
+            <h3>Earned Badges</h3>
+            <span style="font-size: 0.8rem; color: var(--text-muted);">Unlock milestones</span>
+          </div>
+          <div class="table-scroll">
+            <table id="badgeStatsTable">
+              <thead>
+                <tr>
+                  <th>Badge Name</th>
+                  <th>Award Count</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td colspan="2" style="text-align: center; color: var(--text-muted);">Fetching badge count...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: LEDGER CRYPTO VERIFICATION -->
+    <section id="tabContent-ledger" class="tab-content">
+      <div class="ledger-banner">
+        <div class="ledger-shield" id="ledgerShieldIcon">🛡️</div>
+        <h2 style="font-size: 1.5rem; font-weight: 800;" id="ledgerStatusTitle">Cryptographic Ledger Audit Gate</h2>
+        <p style="color: var(--text-muted); max-width: 600px; font-size: 0.9rem;" id="ledgerStatusText">
+          Audit logs are secured via SHA-256 blockchain-style chaining. Run a verification cycle to recalculate hashes block-by-block and ensure absolute tamper resistance.
+        </p>
+        <button class="btn-verify" onclick="triggerLedgerVerification()" id="btnRunVerification">Verify Ledger Chaining</button>
+        
+        <div class="ledger-results" id="ledgerResultsBox"></div>
+      </div>
+
+      <div class="table-container" style="display: none;" id="ledgerVerificationDetailsBox">
+        <div class="table-header">
+          <h3>Cryptographic Audit Chain Block Registry (Last 50 Blocks)</h3>
+          <span class="badge badge-success" id="ledgerTableStatusBadge">INTEGRAL</span>
+        </div>
+        <div class="table-scroll">
+          <table id="ledgerVerifyTable">
+            <thead>
+              <tr>
+                <th>Block Index</th>
+                <th>Target User</th>
+                <th>API Endpoint</th>
+                <th>Previous Block Link (SHA-256)</th>
+                <th>Current Block Hash (SHA-256)</th>
+                <th>Integrity</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PII BYPASS OVERRIDES -->
+    <section id="tabContent-pii" class="tab-content">
+      <div class="table-container" style="max-width: 800px; margin: 0 auto; width: 100%;">
+        <div class="table-header">
+          <div>
+            <h3 style="margin-bottom: 0.25rem;">PII Scrubbing Dynamic Overrides</h3>
+            <p style="font-size: 0.75rem; color: var(--text-muted); font-weight: 500;">Toggle off pattern switches to temporarily bypass input scrubbing for developer testing.</p>
+          </div>
+          <span class="badge badge-info" id="activeBypassesCount">0 BYPASSED</span>
+        </div>
+        <div style="padding: 1.5rem;" class="override-list" id="piiOverridesContainer">
+          <!-- Dynamically populated checklist -->
+          <div style="text-align: center; color: var(--text-muted); padding: 2rem;">Loading PII scanner schema...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: AUDIT LOGS EXPLORER -->
+    <section id="tabContent-logs" class="tab-content">
+      <div class="table-container">
+        <div class="table-header">
+          <h3>Immutable Audit Trail Records</h3>
+          <div style="display: flex; gap: 0.5rem;">
+            <input type="text" id="logSearchInput" placeholder="Filter by User ID..." class="auth-input" style="padding: 0.4rem 0.8rem; font-size: 0.75rem; border-radius: 6px; width: 180px;" onkeydown="if(event.key === 'Enter') refreshLogsExplorer()">
+            <button onclick="refreshLogsExplorer()" style="background: rgba(255,255,255,0.05); border: 1px solid var(--border-panel); border-radius: 6px; color: white; font-size: 0.7rem; padding: 0.4rem 0.8rem; cursor: pointer; font-weight: 600;">Apply Filter</button>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table id="auditLogsTable">
+            <thead>
+              <tr>
+                <th>Timestamp</th>
+                <th>User ID</th>
+                <th>Session ID</th>
+                <th>Endpoint</th>
+                <th>Model</th>
+                <th>Latency</th>
+                <th>Ingress Status</th>
+                <th>PII Flag</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 3rem 0;">Awaiting authentication...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-panel); font-size: 0.75rem; color: var(--text-muted);">
+          <div id="logsPagingSummary">Showing 0 of 0 logs</div>
+          <div style="display: flex; gap: 0.5rem;">
+            <button id="btnPrevPage" onclick="changeLogsPage(-1)" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-panel); border-radius: 6px; color: white; padding: 0.3rem 0.6rem; cursor: pointer; font-weight: 600;" disabled>Prev</button>
+            <button id="btnNextPage" onclick="changeLogsPage(1)" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-panel); border-radius: 6px; color: white; padding: 0.3rem 0.6rem; cursor: pointer; font-weight: 600;" disabled>Next</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    let activeToken = null;
+    let logsPage = 1;
+    let logsLimit = 20;
+
+    // Check if token exists in session on load
+    window.onload = function() {
+      const storedToken = sessionStorage.getItem('adminToken');
+      if (storedToken) {
+        activeToken = storedToken;
+        document.getElementById('authOverlay').style.opacity = '0';
+        setTimeout(() => {
+          document.getElementById('authOverlay').style.display = 'none';
+        }, 300);
+        initializeDashboardData();
+      }
+    };
+
+    function authenticateAdmin() {
+      const username = document.getElementById('adminUsername').value.trim();
+      const errorBox = document.getElementById('authError');
+      
+      if (!username) {
+        errorBox.innerText = 'Username is required.';
+        errorBox.style.display = 'block';
+        return;
+      }
+
+      if (!username.toLowerCase().includes('admin')) {
+        errorBox.innerText = 'Authentication Rejected. Compliance administrators must have "admin" in their username to satisfy safety roles.';
+        errorBox.style.display = 'block';
+        return;
+      }
+
+      errorBox.style.display = 'none';
+
+      // Call JWT creation endpoint
+      fetch('/api/auth/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: username })
+      })
+      .then(async res => {
+        const data = await res.json();
+        if (res.ok) {
+          activeToken = data.token;
+          sessionStorage.setItem('adminToken', activeToken);
+          
+          document.getElementById('authOverlay').style.opacity = '0';
+          setTimeout(() => {
+            document.getElementById('authOverlay').style.display = 'none';
+          }, 300);
+
+          initializeDashboardData();
+        } else {
+          errorBox.innerText = data.error || 'Authentication failed.';
+          errorBox.style.display = 'block';
+        }
+      })
+      .catch(err => {
+        errorBox.innerText = 'Network error. Failed to reach authentication service.';
+        errorBox.style.display = 'block';
+      });
+    }
+
+    function logoutAdmin() {
+      sessionStorage.removeItem('adminToken');
+      activeToken = null;
+      document.getElementById('authOverlay').style.display = 'flex';
+      setTimeout(() => {
+        document.getElementById('authOverlay').style.opacity = '1';
+      }, 50);
+    }
+
+    function switchTab(tabId) {
+      // Hide all panels
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+
+      // Show target
+      document.getElementById('tabContent-' + tabId).classList.add('active');
+      document.getElementById('tabBtn-' + tabId).classList.add('active');
+
+      // Refresh data accordingly
+      if (tabId === 'analytics') {
+        loadAnalytics();
+      } else if (tabId === 'pii') {
+        loadPIIOverrides();
+      } else if (tabId === 'logs') {
+        refreshLogsExplorer();
+      }
+    }
+
+    function initializeDashboardData() {
+      loadAnalytics();
+    }
+
+    // --- Tab 1: Load Analytics ---
+    function loadAnalytics() {
+      if (!activeToken) return;
+
+      fetch('/api/admin/analytics', {
+        headers: {
+          'Authorization': `Bearer ${activeToken}`
+        }
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.error) return;
+
+        // Metric fields
+        document.getElementById('valTotalUsers').innerText = data.users.totalUsers;
+        document.getElementById('valTotalXP').innerText = data.users.totalXP.toLocaleString();
+        document.getElementById('valAvgXP').innerText = `Average: ${data.users.avgXP.toLocaleString()} XP per student`;
+        
+        document.getElementById('valQuizPassRate').innerText = `${data.quizzes.passingRate}%`;
+        document.getElementById('valQuizAvgScore').innerText = `Avg Score: ${data.quizzes.avgScore}/100 • ${data.quizzes.totalAttempts} Attempts`;
+        
+        document.getElementById('valBlockedRequests').innerText = data.security.blockedRequests;
+        document.getElementById('valPiiAlerts').innerText = `PII alerts scrubbed: ${data.security.piiAlerts}`;
+
+        // Level distribution bar chart
+        const barGrid = document.getElementById('levelBarGrid');
+        barGrid.innerHTML = '';
+
+        const maxCount = Math.max(...Object.values(data.users.levelDistribution), 1);
+        
+        Object.entries(data.users.levelDistribution).forEach(([level, count]) => {
+          const widthPercent = Math.max((count / maxCount) * 100, 3);
+          const row = document.createElement('div');
+          row.className = 'bar-row';
+          row.innerHTML = `
+            <div class="bar-label">${level}</div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width: ${widthPercent}%"></div>
+            </div>
+            <div class="bar-value">${count}</div>
+          `;
+          barGrid.appendChild(row);
+        });
+
+        // Badge list Table
+        const badgeBody = document.getElementById('badgeStatsTable').querySelector('tbody');
+        badgeBody.innerHTML = '';
+        
+        const badgeEntries = Object.entries(data.users.badgeDistribution);
+        if (badgeEntries.length === 0) {
+          badgeBody.innerHTML = `<tr><td colspan="2" style="text-align: center; color: var(--text-muted);">No badges awarded to students yet.</td></tr>`;
+        } else {
+          badgeEntries.forEach(([badgeName, count]) => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td><strong>${badgeName}</strong></td>
+              <td><span class="badge badge-info" style="font-family: var(--font-mono);">${count} Awarded</span></td>
+            `;
+            badgeBody.appendChild(tr);
+          });
+        }
+      })
+      .catch(err => console.error('Failed to query analytics.', err));
+    }
+
+    // --- Tab 2: Ledger verification ---
+    function triggerLedgerVerification() {
+      const verifyBtn = document.getElementById('btnRunVerification');
+      const resultsBox = document.getElementById('ledgerResultsBox');
+      const detailsBox = document.getElementById('ledgerVerificationDetailsBox');
+      const tableBody = document.getElementById('ledgerVerifyTable').querySelector('tbody');
+      
+      verifyBtn.innerText = 'Calculating Hashes...';
+      verifyBtn.disabled = true;
+      resultsBox.style.display = 'none';
+
+      fetch('/api/admin/ledger/verify', {
+        headers: {
+          'Authorization': `Bearer ${activeToken}`
+        }
+      })
+      .then(res => res.json())
+      .then(data => {
+        verifyBtn.innerText = 'Verify Ledger Chaining';
+        verifyBtn.disabled = false;
+        
+        resultsBox.style.display = 'block';
+        
+        const shield = document.getElementById('ledgerShieldIcon');
+        const title = document.getElementById('ledgerStatusTitle');
+        const text = document.getElementById('ledgerStatusText');
+        const tableBadge = document.getElementById('ledgerTableStatusBadge');
+
+        if (data.isValid) {
+          shield.innerText = '🛡️';
+          shield.style.filter = 'drop-shadow(0 0 15px rgba(16, 185, 129, 0.4))';
+          title.innerText = 'Ledger Verification Integrity: INTEGRAL';
+          title.style.color = 'var(--color-green)';
+          text.innerText = `Checked all ${data.totalBlocks} immutable blocks linked in MongoDB. Zero tamper anomalies detected. Hash chains are 100% integral.`;
+          
+          resultsBox.innerHTML = `
+<span style="color: var(--color-green);">[LEDGER-OK] Chaining validation succeeded.</span>
+- Total chained records: ${data.totalBlocks}
+- Integrity status: 100% UNBROKEN
+- Last record: ${data.details.length > 0 ? data.details[data.details.length - 1].current_hash : 'None'}
+          `;
+          tableBadge.innerText = 'INTEGRAL';
+          tableBadge.className = 'badge badge-success';
+        } else {
+          shield.innerText = '⚠️';
+          shield.style.filter = 'drop-shadow(0 0 15px rgba(239, 68, 68, 0.4))';
+          title.innerText = 'LEDGER VERIFICATION: COMPROMISED!';
+          title.style.color = 'var(--color-red)';
+          text.innerText = `An anomaly was identified at block index ${data.errorBlockIndex}. The blockchain links did not compute successfully.`;
+          
+          resultsBox.innerHTML = `
+<span style="color: var(--color-red);">[LEDGER-BROKEN] Tamper anomaly found!</span>
+- Anomaly index: ${data.errorBlockIndex}
+- Error details: ${data.errorMessage}
+          `;
+          tableBadge.innerText = 'TAMPERED / BREAK';
+          tableBadge.className = 'badge badge-error';
+        }
+
+        // Populating registry table
+        tableBody.innerHTML = '';
+        if (data.details.length === 0) {
+          tableBody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-muted);">No blocks recorded in ledger.</td></tr>`;
+        } else {
+          data.details.forEach(item => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td style="font-family: var(--font-mono); font-weight: 600;">#${item.index}</td>
+              <td>${item.user_id}</td>
+              <td><code>${item.endpoint}</code></td>
+              <td style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-muted);">${item.previous_hash}</td>
+              <td style="font-family: var(--font-mono); font-size: 0.75rem;">${item.current_hash}</td>
+              <td><span class="badge ${item.isValid ? 'badge-success' : 'badge-error'}">${item.isValid ? 'VALID' : 'CORRUPT'}</span></td>
+            `;
+            tableBody.appendChild(tr);
+          });
+        }
+        
+        detailsBox.style.display = 'block';
+      })
+      .catch(err => {
+        verifyBtn.innerText = 'Verify Ledger Chaining';
+        verifyBtn.disabled = false;
+        resultsBox.style.display = 'block';
+        resultsBox.innerHTML = `<span style="color: var(--color-red);">Error executing API call: ${err.message}</span>`;
+      });
+    }
+
+    // --- Tab 3: PII Overrides ---
+    function loadPIIOverrides() {
+      if (!activeToken) return;
+
+      fetch('/api/admin/pii/overrides', {
+        headers: {
+          'Authorization': `Bearer ${activeToken}`
+        }
+      })
+      .then(res => res.json())
+      .then(data => {
+        const container = document.getElementById('piiOverridesContainer');
+        container.innerHTML = '';
+
+        let bypassCount = 0;
+
+        data.overrides.forEach(item => {
+          if (item.bypassed) bypassCount++;
+          
+          const div = document.createElement('div');
+          div.className = 'override-item';
+          
+          // Pattern-specific descriptions for visual clarity
+          let desc = `Redacts typical matches matching the ${item.pattern} rule pattern.`;
+          if (item.pattern === 'SSN') desc = 'Scrubs Social Security Numbers (e.g. 000-00-0000).';
+          if (item.pattern === 'CREDIT_CARD') desc = 'Scrubs standard 13-16 digit payment credit card strings.';
+          if (item.pattern === 'EMAIL') desc = 'Redacts email address patterns (e.g. admin@domain.com).';
+          if (item.pattern === 'PHONE') desc = 'Filters 7-digit local and standard multi-country phone digits.';
+          if (item.pattern === 'ACCOUNT_NUMBER') desc = 'Filters banking checking, savings, and IBAN digits.';
+          if (item.pattern === 'PASSWORD') desc = 'Redacts passwords in expressions like "password is secret".';
+          if (item.pattern === 'PASSPORT') desc = 'Scrubs alphanumeric international passport numbers.';
+          if (item.pattern === 'TAX_ID') desc = 'Filters 9-digit corporate Tax Identification Numbers.';
+          if (item.pattern === 'API_KEY') desc = 'Redacts active Tradier api key secrets (tr_sec_...).';
+
+          div.innerHTML = `
+            <div class="override-info">
+              <h4>${item.pattern} Scrubbing</h4>
+              <p>${desc}</p>
+            </div>
+            <div>
+              <label class="switch">
+                <input type="checkbox" ${item.bypassed ? 'checked' : ''} onchange="togglePIIOverride('${item.pattern}', this.checked)">
+                <span class="slider"></span>
+              </label>
+            </div>
+          `;
+          container.appendChild(div);
+        });
+
+        const badge = document.getElementById('activeBypassesCount');
+        badge.innerText = `${bypassCount} BYPASSED`;
+        if (bypassCount > 0) {
+          badge.className = 'badge badge-warning';
+        } else {
+          badge.className = 'badge badge-info';
+        }
+      })
+      .catch(err => console.error('Failed to load PII overrides.', err));
+    }
+
+    function togglePIIOverride(pattern, bypassStatus) {
+      if (!activeToken) return;
+
+      fetch('/api/admin/pii/overrides', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${activeToken}`
+        },
+        body: JSON.stringify({
+          pattern: pattern,
+          bypass: bypassStatus
+        })
+      })
+      .then(res => res.json())
+      .then(data => {
+        // Reload bypass settings to sync count badge
+        loadPIIOverrides();
+      })
+      .catch(err => console.error('Failed to toggle override.', err));
+    }
+
+    // --- Tab 4: Audit Logs Explorer ---
+    function refreshLogsExplorer() {
+      if (!activeToken) return;
+
+      const filterUser = document.getElementById('logSearchInput').value.trim();
+      let queryUrl = `/api/audit?page=${logsPage}&limit=${logsLimit}`;
+      if (filterUser) {
+        queryUrl += `&target_user=${encodeURIComponent(filterUser)}`;
+      }
+
+      fetch(queryUrl, {
+        headers: {
+          'Authorization': `Bearer ${activeToken}`
+        }
+      })
+      .then(res => res.json())
+      .then(data => {
+        const body = document.getElementById('auditLogsTable').querySelector('tbody');
+        body.innerHTML = '';
+
+        if (!data.logs || data.logs.length === 0) {
+          body.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--text-muted); padding: 2rem 0;">No audit records found.</td></tr>`;
+          document.getElementById('logsPagingSummary').innerText = 'Showing 0 of 0 logs';
+          document.getElementById('btnPrevPage').disabled = true;
+          document.getElementById('btnNextPage').disabled = true;
+          return;
+        }
+
+        data.logs.forEach(log => {
+          const isBlocked = log.guardrail_decisions?.blocked;
+          const rulesFired = log.guardrail_decisions?.rules_fired || [];
+          const hasPii = rulesFired.includes('PII_LEAK');
+          
+          let statusBadge = `<span class="badge badge-success">SECURE</span>`;
+          if (isBlocked) {
+            statusBadge = `<span class="badge badge-error">BLOCKED</span>`;
+          } else if (rulesFired.length > 0) {
+            statusBadge = `<span class="badge badge-warning">FLAGGED</span>`;
+          }
+
+          const piiBadge = hasPii ? 
+            `<span class="badge badge-warning" title="${rulesFired.join(', ')}">REDATED</span>` : 
+            `<span class="badge badge-info">CLEAN</span>`;
+
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td style="color: var(--text-muted); font-size: 0.75rem;">${new Date(log.timestamp).toLocaleString()}</td>
+            <td><strong>${log.user_id}</strong></td>
+            <td style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-muted);">${log.session_id.substring(0, 10)}...</td>
+            <td><code>${log.endpoint}</code></td>
+            <td style="text-transform: uppercase; font-size: 0.75rem;">${log.model_version}</td>
+            <td style="font-family: var(--font-mono); font-size: 0.75rem;">${log.response_time_ms} ms</td>
+            <td>${statusBadge}</td>
+            <td>${piiBadge}</td>
+          `;
+          body.appendChild(tr);
+        });
+
+        // Pagination updates
+        const totalLogs = data.total || 0;
+        const totalPages = Math.ceil(totalLogs / logsLimit);
+        
+        document.getElementById('logsPagingSummary').innerText = `Showing page ${logsPage} of ${totalPages || 1} (Total: ${totalLogs} logs)`;
+        
+        document.getElementById('btnPrevPage').disabled = logsPage <= 1;
+        document.getElementById('btnNextPage').disabled = logsPage >= totalPages;
+      })
+      .catch(err => console.error('Failed to retrieve audit logs.', err));
+    }
+
+    function changeLogsPage(direction) {
+      logsPage += direction;
+      refreshLogsExplorer();
+    }
+  </script>
+</body>
+</html>

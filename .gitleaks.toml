@@ -1,0 +1,61 @@
+title = "Slay The Bear: Gitleaks configuration"
+
+# Extend the default ruleset
+[extend]
+useDefault = true
+
+# Whitelist specific paths and patterns that are false positives
+[[allowlist]]
+description = "Test fixtures and mock data"
+paths = [
+  "(.*)tests/",
+  "(.*)test_",
+  "(.*)spec/",
+  "(.*)mock",
+]
+
+[[allowlist]]
+description = "Known safe test keys"
+regexes = [
+  "(?i)test-only-not-for-production",
+  "(?i)placeholder.*key",
+  "(?i)replace-with-your",
+  "(?i)your-.*-here",
+  "(?i)change-me",
+  "(?i)ci-test-secret",
+  "REDACTED",
+]
+
+[[allowlist]]
+description = "Seed data and documentation"
+paths = [
+  "(.*)content/seed/",
+  "(.*)CHANGELOG\\.md",
+  "(.*)DEVELOPER_HANDOVER\\.md",
+  "(.*)SYSTEM_AUDIT\\.md",
+]
+
+# Custom rules that are specific to this project
+[[rules]]
+id = "slay-the-bear-jwt-secret"
+description = "Slay The Bear JWT default secret"
+regex = '''slay-the-bear-compliance-super-secret-key-change-me'''
+tags = ["slay-the-bear", "jwt"]
+
+[[rules]]
+id = "slay-the-bear-encryption-key"
+description = "Slay The Bear audit encryption key"
+regex = '''AUDIT_LOG_ENCRYPTION_KEY=.+'''
+tags = ["slay-the-bear", "encryption"]
+
+[[rules]]
+id = "slay-the-bear-anthropic-key"
+description = "Slay The Bear Anthropic API key"
+regex = '''sk-ant-api03-[A-Za-z0-9_-]+'''
+tags = ["slay-the-bear", "anthropic", "api-key"]
+
+[[rules]]
+id = "slay-the-bear-llm-key"
+description = "Slay The Bear local LLM API key"
+regex = '''LLM_API_KEY=(?!your-local-llm-key)[^\s]+'''
+tags = ["slay-the-bear", "local-llm", "api-key"]
