@@ -51,7 +51,7 @@
     "mongoose": "^8.3.1",
     "nodemailer": "^8.0.10",
     "opossum": "^9.0.0",
-    "zod": "^4.4.3"
+    "zod": "^4.5.4"
   },
   "devDependencies": {
     "@types/cors": "^2.8.17",
@@ -61,11 +61,11 @@
     "@types/node": "^20.12.7",
     "@types/nodemailer": "^8.0.0",
     "@types/opossum": "^8.1.9",
-    "@typescript-eslint/eslint-plugin": "^8.60.0",
+    "@typescript-eslint/eslint-plugin": "^8.69.0",
     "@typescript-eslint/parser": "^8.60.0",
-    "eslint": "^10.4.1",
-    "jest": "^30.4.2",
-    "ts-jest": "^29.4.11",
+    "eslint": "^10.9.1",
+    "jest": "^30.5.1",
+    "ts-jest": "^29.4.12",
     "ts-node": "^10.9.2",
     "typescript": "^5.4.5"
   }
